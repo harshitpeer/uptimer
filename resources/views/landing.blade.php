@@ -480,7 +480,7 @@
         <div class="install__copy">
           <span class="eyebrow">Install</span>
           <h2 class="section-title">Run your own.<br><span class="serif">Keep it yours.</span></h2>
-          <p class="section-lead">Copy the project to a machine that stays on, start it, and open it in your browser. Every feature is included.</p>
+          <p class="section-lead">Download the latest version to a machine that stays on, start it, and open it in your browser. Every feature is included.</p>
           <h3 class="install__sub">What you need</h3>
           <ul class="install__needs">
             <li><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>A server or computer that is always on</li>
@@ -493,8 +493,9 @@
             <span>Terminal</span>
             <button class="install__copy-btn" type="button" id="installCopy"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span class="btn-label">Copy</span></button>
           </div>
-          <pre class="install__code" tabindex="0" aria-label="Install commands"><code id="installCode"><span class="c"># Get the code</span>
-git clone {{ config('uptimer.repository') }}.git
+          <pre class="install__code" tabindex="0" aria-label="Install commands"><code id="installCode"><span class="c"># Get the latest version</span>
+curl -fLO {{ config('uptimer.repository') }}/releases/latest/download/uptimer.zip
+unzip uptimer.zip
 cd uptimer
 
 <span class="c"># Start Uptimer</span>
@@ -502,7 +503,7 @@ docker compose up -d
 
 <span class="c"># Create your admin account</span>
 docker compose exec uptimer php artisan uptimer:admin</code></pre>
-          <p class="install__after">Then open <b>http://localhost:3000</b> and log in. On cPanel or a plain PHP server? <a class="link-underline" href="{{ config('uptimer.repository') }}#install" style="color:inherit">Follow the README</a>.</p>
+          <p class="install__after">Then open <b>http://localhost:3000</b> and log in. On cPanel or a plain PHP server, or want a specific version? <a class="link-underline" href="{{ config('uptimer.repository') }}#install" style="color:inherit">Follow the README</a>.</p>
         </div>
       </div>
       <div class="container">

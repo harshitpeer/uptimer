@@ -17,15 +17,40 @@ Pick one. All three end with the same app.
 | | Best for | You need |
 |---|---|---|
 | [Shared hosting](#shared-hosting-cpanel) | cPanel and similar | PHP 8.4.1+, cron |
-| [Your own server](#your-own-server) | A VPS or home server | PHP 8.4.1+, Composer, cron, a web server |
+| [Your own server](#your-own-server) | A VPS or home server | PHP 8.4.1+, cron, a web server |
 | [Docker](#docker) | Anything that runs containers | Docker with Compose |
 
-The database can be SQLite (nothing to set up), MySQL, MariaDB or PostgreSQL. Node.js is never needed.
+The database can be SQLite (nothing to set up), MySQL, MariaDB or PostgreSQL. Composer and Node.js are not needed.
+
+### Choose a version
+
+Every install starts from `uptimer.zip`, which already includes everything Composer would install.
+
+| | Download |
+|---|---|
+| **Latest version** (recommended) | [`releases/latest/download/uptimer.zip`](https://github.com/harshitpeer/uptimer/releases/latest/download/uptimer.zip) |
+| **A specific version** | `releases/download/v1.0.0/uptimer.zip`, with the version you want in place of `v1.0.0` |
+
+All versions and what changed in them are on the [releases page](https://github.com/harshitpeer/uptimer/releases). The `main` branch can hold unreleased work, so use a release for anything you rely on.
+
+On a server, download and extract it from the command line:
+
+```bash
+# Latest version
+curl -fLO https://github.com/harshitpeer/uptimer/releases/latest/download/uptimer.zip
+
+# Or a specific version
+curl -fLO https://github.com/harshitpeer/uptimer/releases/download/v1.0.0/uptimer.zip
+
+unzip uptimer.zip
+```
+
+Run only one of the two `curl` commands. Both give you an `uptimer` folder.
 
 ### Shared hosting (cPanel)
 
 1. **Set the PHP version.** In *MultiPHP Manager* or *Select PHP Version*, choose PHP 8.4 or newer.
-2. **Upload.** Download `uptimer.zip` from the [latest release](https://github.com/harshitpeer/uptimer/releases/latest). It already includes everything Composer would install. In *File Manager*, upload and extract it in your home folder, not inside `public_html`.
+2. **Upload.** Download `uptimer.zip` for the [version you want](#choose-a-version). In *File Manager*, upload and extract it in your home folder, not inside `public_html`.
 3. **Point a domain at it.** In *Domains*, create a domain or subdomain and set its document root to `uptimer/public`.
 4. **Create a database.** In *MySQL Databases*, create a database and a user, and give the user all privileges.
 5. **Run the installer.** Open *Terminal* and run:
@@ -52,10 +77,10 @@ If `php` is an older version on the command line, use the full path, such as `/o
 
 ### Your own server
 
+[Download and extract the version you want](#choose-a-version), then run the installer:
+
 ```bash
-git clone https://github.com/harshitpeer/uptimer.git
 cd uptimer
-composer install --no-dev --optimize-autoloader
 php artisan uptimer:install
 ```
 
@@ -67,8 +92,9 @@ Then:
 
 ### Docker
 
+[Download and extract the version you want](#choose-a-version), then build and start it:
+
 ```bash
-git clone https://github.com/harshitpeer/uptimer.git
 cd uptimer
 docker compose up -d
 docker compose exec uptimer php artisan uptimer:admin
@@ -119,11 +145,32 @@ To use your own domain for a status page, point it at this server, add it to you
 
 ## Updating
 
-Back up your database and `.env` first.
+Your version is the `version` line in `config/uptimer.php`. Read the [release notes](https://github.com/harshitpeer/uptimer/releases) for the one you are moving to, and back up your database and `.env` first.
 
-- **Release zip:** extract the new files over the old ones, then run `php artisan migrate --force`
-- **Git:** `git pull && composer install --no-dev --optimize-autoloader && php artisan migrate --force`
-- **Docker:** `git pull && docker compose up -d --build`
+1. [Download `uptimer.zip`](#choose-a-version) for the latest version, or a specific one, into the folder that contains `uptimer`.
+2. Extract it over the old files with `unzip -o uptimer.zip`. Your `.env`, database and logs are not in the zip, so they are kept.
+3. Finish the update from inside the `uptimer` folder:
+
+   ```bash
+   # Shared hosting or your own server
+   php artisan migrate --force
+   php artisan optimize:clear
+
+   # Docker
+   docker compose up -d --build
+   ```
+
+**Installed with Git?** Switch to a release instead of pulling `main`, using the version you want:
+
+```bash
+git fetch --tags
+git checkout v1.0.0
+composer install --no-dev --optimize-autoloader   # not needed with Docker
+```
+
+Then do step 3.
+
+**Going back to an older version?** Installing older files does not undo database changes. Restore the backup you made before updating as well.
 
 ## API
 
@@ -156,7 +203,11 @@ Fields when saving a monitor: `name`, `url`, `group`, `interval` (seconds), `thr
 
 ## Development
 
+To work on Uptimer itself, clone the repository. This needs Composer.
+
 ```bash
+git clone https://github.com/harshitpeer/uptimer.git
+cd uptimer
 composer install
 cp .env.example .env    # then set APP_ENV=local and APP_DEBUG=true
 php artisan key:generate

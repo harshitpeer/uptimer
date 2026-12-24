@@ -19,3 +19,12 @@
 /vendor
 _ide_helper.php
 Thumbs.db
+
+# AI assistant rules and settings stay on each developer's machine
+/.ai/
+/.claude/
+/.grok/
+/.mcp.json
+/AGENTS.md
+/CLAUDE.md
+/CLAUDE.local.md
