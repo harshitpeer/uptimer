@@ -4,6 +4,7 @@ use App\Enums\Role;
 use App\Models\Monitor;
 use App\Models\User;
 use App\Services\InstanceSettings;
+use App\Services\WorkspaceService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -76,19 +77,29 @@ it('saves settings with an older timezone name', function () {
     $workspace = $user->workspace;
     $this->actingAs($user);
 
-    $this->putJson(route('app.settings.profile'), ['name' => $user->name, 'email' => $user->email, 'timezone' => 'Asia/Calcutta'])->assertSuccessful();
     $this->putJson(route('app.settings.workspace'), [
         'name' => $workspace->name, 'slug' => $workspace->slug, 'default_interval' => 60, 'timezone' => 'Asia/Calcutta', 'status_page_enabled' => true,
     ])->assertSuccessful();
 
-    expect($user->refresh())->timezone->toBe('Asia/Kolkata')->workspace->timezone->toBe('Asia/Kolkata');
+    expect($workspace->refresh()->timezone)->toBe('Asia/Kolkata');
 });
 
 it('refuses an unknown timezone in settings', function () {
     $user = User::factory()->create();
+    $workspace = $user->workspace;
 
-    $this->actingAs($user)->putJson(route('app.settings.profile'), ['name' => $user->name, 'email' => $user->email, 'timezone' => 'Etc/Unknown'])
-        ->assertJsonValidationErrorFor('timezone');
+    $this->actingAs($user)->putJson(route('app.settings.workspace'), [
+        'name' => $workspace->name, 'slug' => $workspace->slug, 'default_interval' => 60, 'timezone' => 'Etc/Unknown', 'status_page_enabled' => true,
+    ])->assertJsonValidationErrorFor('timezone');
+});
+
+it('gives a new workspace the timezone of the current one', function () {
+    $user = User::factory()->create(['timezone' => 'UTC']);
+    $user->workspace->update(['timezone' => 'Asia/Kolkata']);
+
+    app(WorkspaceService::class)->create($user, 'Second');
+
+    expect($user->refresh()->workspace)->name->toBe('Second')->timezone->toBe('Asia/Kolkata');
 });
 
 it('sends a reset link without saying whether the account exists', function () {
@@ -105,7 +116,7 @@ it('sends a reset link without saying whether the account exists', function () {
 it('needs the current password to change the email', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
-    $details = ['name' => $user->name, 'email' => 'new@example.com', 'timezone' => 'UTC'];
+    $details = ['name' => $user->name, 'email' => 'new@example.com'];
 
     $this->putJson(route('app.settings.profile'), $details)->assertJsonValidationErrorFor('current_password');
     $this->putJson(route('app.settings.profile'), [...$details, 'current_password' => 'password'])->assertSuccessful();

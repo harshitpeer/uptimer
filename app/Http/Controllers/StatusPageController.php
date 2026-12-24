@@ -27,7 +27,6 @@ class StatusPageController extends Controller
             'isPreview' => ! $workspace->status_page_enabled,
             'data' => [
                 'name' => $workspace->name,
-                'timezone' => $workspace->timezone,
                 'monitors' => $monitors->map(fn ($monitor): array => collect($presenter->monitor($monitor))
                     ->only(['id', 'name', 'host', 'group', 'status'])->all()),
                 'metrics' => app(Metrics::class)->forMonitors($monitors, Range::Quarter),

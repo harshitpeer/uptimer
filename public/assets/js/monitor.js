@@ -313,7 +313,7 @@
           '<span class="ssl-head__icon" aria-hidden="true">' + UT.icon('shield') + '</span>' +
           '<div><strong>' + esc(m.sslIssuer || 'TLS') + ' certificate</strong><small>Valid for ' + esc(m.host) + '</small></div>' +
         '</div>' +
-        '<div class="ssl-days"><span>Expires ' + esc(expires.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric', year: 'numeric' })) + '</span>' +
+        '<div class="ssl-days"><span>Expires ' + esc(expires.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</span>' +
           '<strong' + (sslWarn ? ' class="is-warn"' : '') + '>' + (m.sslDays < 0 ? 'Expired' : m.sslDays + (m.sslDays === 1 ? ' day left' : ' days left')) + '</strong></div>' +
         '<div class="meter' + (sslWarn ? ' meter--warn' : '') + '" role="img" aria-label="Certificate expires in ' + m.sslDays + ' days"><i style="width:' + sslPct + '%"></i></div>' +
         '<p class="ssl-note">' + (m.sslDays < 0 ? 'This certificate has expired, so browsers warn people away. Renew it with your provider.' : sslWarn ? 'Heads up — this certificate expires soon. Renew it with your provider to avoid a browser warning.' : 'We’ll remind you 30, 14 and 7 days before this certificate expires.') + '</p>' +
@@ -374,7 +374,7 @@
       var rows = series.slice().reverse().map(function (p) {
         var d = new Date(p.t);
         return {
-          time: d.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' }),
+          time: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
           ms: p.ms == null ? (p.status === 'none' ? '—' : 'No response') : UT.fmtMs(p.ms),
           status: UT.statusPill(p.status, true)
         };

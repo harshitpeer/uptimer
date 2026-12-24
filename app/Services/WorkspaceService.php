@@ -46,7 +46,7 @@ class WorkspaceService
                 ]);
             }
 
-            $workspace = $this->provision($name, $user->email, $user->timezone ?? $user->workspace->timezone);
+            $workspace = $this->provision($name, $user->email, $user->workspace->timezone);
             $user->workspaces()->attach($workspace);
             $this->open($user, $workspace);
 

@@ -36,6 +36,11 @@
     setNav(false);
   }
 
+  /* ---------- Sample chart dates, in the visitor's timezone ---------- */
+  UT.$$('[data-days-ago]').forEach(function (el) {
+    el.textContent = UT.fmtDate(Date.now() - el.getAttribute('data-days-ago') * 86400000, { month: 'short', day: 'numeric' });
+  });
+
   /* ---------- Hero uptime strip ---------- */
   var heroStrip = UT.$('#heroStrip');
   if (heroStrip) {

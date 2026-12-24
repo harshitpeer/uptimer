@@ -36,7 +36,7 @@ class Presenter
 
         return [
             'user' => [
-                'name' => $user->name, 'email' => $user->email, 'timezone' => $user->timezone ?? $workspace->timezone,
+                'name' => $user->name, 'email' => $user->email,
                 'role' => ucfirst($user->role->value), 'isAdmin' => $user->isAdmin(),
             ],
             'workspace' => [

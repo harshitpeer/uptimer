@@ -52,9 +52,9 @@
   function fmtBucketRange(b, R) {
     var s = new Date(b.start), e = new Date(b.end);
     var dur = b.end - b.start;
-    var day = function (d) { return d.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' }); };
-    var hm = function (d) { return d.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' }); };
-    var h = function (d) { return d.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric' }); };
+    var day = function (d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    var hm = function (d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
+    var h = function (d) { return d.toLocaleTimeString('en-US', { hour: 'numeric' }); };
     var sameDay = day(s) === day(new Date(b.end - 1000));
     if (dur <= 3600000) {
       return sameDay ? day(s) + ' · ' + hm(s) + ' – ' + hm(e) : day(s) + ' ' + hm(s) + ' – ' + day(e) + ' ' + hm(e);
@@ -71,14 +71,14 @@
 
   function xTickLabel(t, rangeKey) {
     var d = new Date(t);
-    if (rangeKey === '24h') return d.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric' });
+    if (rangeKey === '24h') return d.toLocaleTimeString('en-US', { hour: 'numeric' });
     if (rangeKey === '7d') {
-      return d.toLocaleDateString('en-US', { timeZone: UT.tz, weekday: 'short' }) + ' ' + d.toLocaleDateString('en-US', { timeZone: UT.tz, day: 'numeric' });
+      return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + d.toLocaleDateString('en-US', { day: 'numeric' });
     }
     if (rangeKey === '365d') {
-      return d.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short' });
+      return d.toLocaleDateString('en-US', { month: 'short' });
     }
-    return d.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
 
   /* ======================================================================
@@ -328,8 +328,8 @@
 
         var when = new Date(p.t);
         var timeStr;
-        if (rangeKey === '24h') timeStr = when.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' }) + ' · ' + when.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' });
-        else timeStr = when.toLocaleDateString('en-US', { timeZone: UT.tz, weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' });
+        if (rangeKey === '24h') timeStr = when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ' · ' + when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        else timeStr = when.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         tipTime.textContent = timeStr;
         tipLabel.hidden = p.ms == null;
         if (p.status === 'none') {

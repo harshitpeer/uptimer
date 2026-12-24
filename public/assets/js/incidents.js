@@ -19,7 +19,7 @@
   var now = Date.now();
 
   function titleCaseMonth(ts) {
-    return new Date(ts).toLocaleDateString('en-US', { timeZone: UT.tz, month: 'long', year: 'numeric' });
+    return new Date(ts).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   }
 
   function preciseDuration(minutes) {

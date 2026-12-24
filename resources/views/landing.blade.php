@@ -127,7 +127,7 @@
                   <path d="M0,92 C20,86 28,74 46,80 S72,94 92,78 S118,62 138,72 S164,82 184,64 S210,52 232,62 S256,74 276,60 S300,84 322,90 S346,96 366,70 S392,58 412,66 S438,48 458,54 S484,44 504,40 S516,42 520,38 L520,130 L0,130 Z" fill="url(#heroFill)"/>
                   <path d="M0,92 C20,86 28,74 46,80 S72,94 92,78 S118,62 138,72 S164,82 184,64 S210,52 232,62 S256,74 276,60 S300,84 322,90 S346,96 366,70 S392,58 412,66 S438,48 458,54 S484,44 504,40 S516,42 520,38" fill="none" stroke="#5aa6f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
                 </svg>
-                <div class="console__xaxis" aria-hidden="true">@foreach ([90, 68, 45, 23] as $daysAgo)<span>{{ now()->subDays($daysAgo)->format('M j') }}</span>@endforeach<span>Today</span></div>
+                <div class="console__xaxis" aria-hidden="true">@foreach ([90, 68, 45, 23] as $daysAgo)<span data-days-ago="{{ $daysAgo }}">{{ now()->subDays($daysAgo)->format('M j') }}</span>@endforeach<span>Today</span></div>
               </div>
 
               <div class="console__rows">

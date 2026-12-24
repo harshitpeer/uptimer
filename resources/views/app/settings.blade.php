@@ -37,7 +37,7 @@
               <div class="panel-card">
                 <div class="panel-card__head">
                   <h2>Profile</h2>
-                  <p>Your name, email and timezone.</p>
+                  <p>Your name and email.</p>
                 </div>
                 <div class="panel-card__body">
                   <div class="profile-row">
@@ -56,12 +56,6 @@
                       <div class="field">
                         <label for="setEmail">Email address</label>
                         <input class="input" id="setEmail" name="email" type="email" autocomplete="email" value="{{ $user->email }}">
-                      </div>
-                      <div class="field">
-                        <label for="setTimezone">Timezone</label>
-                        <select class="select" id="setTimezone" name="timezone" data-timezones>
-                          <option value="{{ ($user->timezone ?? $workspace->timezone) }}">{{ str_replace('_', ' ', ($user->timezone ?? $workspace->timezone)) }}</option>
-                        </select>
                       </div>
                       <div class="field">
                         <label for="setRole">Role</label>
@@ -147,7 +141,7 @@
                         </select>
                       </div>
                       <div class="field">
-                        <label for="setWsTimezone">Workspace timezone</label>
+                        <label for="setWsTimezone">Weekly digest timezone <small>Sent Monday at 8 AM</small></label>
                         <select class="select" id="setWsTimezone" name="timezone" data-timezones>
                           <option value="{{ $workspace->timezone }}">{{ str_replace('_', ' ', $workspace->timezone) }}</option>
                         </select>

@@ -112,7 +112,6 @@
     return UT.api('GET', source + (wanted && state.metrics ? '?range=' + wanted : '')).then(function (fresh) {
       if (id !== requested) return; // a newer request has overtaken this one
       Object.assign(state, fresh);
-      UT.tz = state.user.timezone;
     });
   }
 

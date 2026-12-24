@@ -86,11 +86,11 @@
   /* ---------- Greeting ---------- */
   function renderGreeting() {
     var user = DB.getUser();
-    var hour = Number(new Date().toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', hourCycle: 'h23' }).slice(0, 2));
+    var hour = Number(new Date().toLocaleTimeString('en-US', { hour: 'numeric', hourCycle: 'h23' }).slice(0, 2));
     var greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     UT.$('#greeting').textContent = greet + ', ' + (String(user.name).trim().split(/\s+/)[0] || 'there');
     var today = new Date();
-    UT.$('#todayLabel').textContent = today.toLocaleDateString('en-US', { timeZone: UT.tz, weekday: 'long', month: 'long', day: 'numeric' });
+    UT.$('#todayLabel').textContent = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   }
 
   /* ---------- Banner ---------- */
@@ -220,7 +220,7 @@
       tableHost.hidden = false;
       var rows = ov.series.slice().reverse().map(function (p) {
         var d = new Date(p.t);
-        var time = d.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' });
+        var time = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
         return {
           time: time,
           ms: p.ms == null ? (p.status === 'none' ? '—' : 'No response') : UT.fmtMs(p.ms),
@@ -411,7 +411,7 @@
           '<span class="cert-row__days' + (warn ? ' is-warn' : '') + '">' + (warn ? UT.icon('alert') : '') + sslText(m.sslDays) + '</span>' +
         '</div>' +
         '<div class="meter' + (warn ? ' meter--warn' : '') + '" role="img" aria-label="Certificate for ' + esc(m.host) + ' expires in ' + m.sslDays + ' days"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="cert-row__meta"><span>' + esc(m.sslIssuer || 'Certificate') + '</span><span>Expires ' + esc(expires.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric', year: 'numeric' })) + '</span></div>' +
+        '<div class="cert-row__meta"><span>' + esc(m.sslIssuer || 'Certificate') + '</span><span>Expires ' + esc(expires.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</span></div>' +
       '</div>';
     }).join('');
   }

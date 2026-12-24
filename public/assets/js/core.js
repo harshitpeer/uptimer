@@ -158,12 +158,13 @@
     return d + (d === 1 ? ' day ago' : ' days ago');
   };
 
+  /* Dates and times are always shown in the browser's own timezone. */
   UT.fmtDate = function (ts, opts) {
-    return new Date(ts).toLocaleDateString('en-US', Object.assign({ timeZone: UT.tz }, opts || { month: 'short', day: 'numeric', year: 'numeric' }));
+    return new Date(ts).toLocaleDateString('en-US', opts || { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   UT.fmtTime = function (ts) {
-    return new Date(ts).toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' });
+    return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   };
 
   UT.initials = function (name) {
@@ -177,9 +178,6 @@
   UT.data = dataEl ? JSON.parse(dataEl.textContent) : {};
   UT.base = document.body.getAttribute('data-base') || '';
   UT.url = function (path) { return UT.base + '/' + path; };
-
-  /* Times are shown in the timezone picked in settings, or the browser's. */
-  UT.tz = (UT.data.user && UT.data.user.timezone) || UT.data.timezone || undefined;
 
   /* Resolves with the JSON answer. Rejects with an Error that is fit to show. */
   UT.api = function (method, path, body) {
