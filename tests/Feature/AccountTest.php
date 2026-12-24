@@ -58,6 +58,32 @@ it('keeps sign-up closed until an admin opens it', function () {
     expect(User::sole())->role->toBe(Role::Member)->workspace->timezone->toBe('Asia/Kolkata');
 });
 
+it('never lets the browser timezone block sign-up', function (?string $sent, string $saved) {
+    app(InstanceSettings::class)->save(['registration_open' => true]);
+
+    $this->post(route('register'), ['name' => 'Kim Lee', 'email' => 'kim@example.com', 'password' => 'long-enough-1', 'terms' => '1', 'timezone' => $sent])
+        ->assertRedirect(route('dashboard'));
+
+    expect(User::sole())->timezone->toBe($saved)->workspace->timezone->toBe($saved);
+})->with([
+    'older name' => ['Asia/Calcutta', 'Asia/Calcutta'],
+    'unknown name' => ['Etc/Unknown', 'UTC'],
+    'not sent' => [null, 'UTC'],
+]);
+
+it('saves settings with an older timezone name', function () {
+    $user = User::factory()->create();
+    $workspace = $user->workspace;
+    $this->actingAs($user);
+
+    $this->putJson(route('app.settings.profile'), ['name' => $user->name, 'email' => $user->email, 'timezone' => 'Asia/Calcutta'])->assertSuccessful();
+    $this->putJson(route('app.settings.workspace'), [
+        'name' => $workspace->name, 'slug' => $workspace->slug, 'default_interval' => 60, 'timezone' => 'Asia/Calcutta', 'status_page_enabled' => true,
+    ])->assertSuccessful();
+
+    expect($user->refresh())->timezone->toBe('Asia/Calcutta')->workspace->timezone->toBe('Asia/Calcutta');
+});
+
 it('sends a reset link without saying whether the account exists', function () {
     Notification::fake();
     $user = User::factory()->create();

@@ -26,7 +26,7 @@ class WorkspaceRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:40'],
             'slug' => ['required', 'string', 'regex:/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/', Rule::unique(Workspace::class)->ignore($workspaceId)],
             'default_interval' => ['required', 'integer', Rule::in(array_keys(app(InstanceSettings::class)->intervals()))],
-            'timezone' => ['required', 'timezone:all'],
+            'timezone' => ['required', 'timezone:All_with_BC'],
             'status_page_enabled' => ['required', 'boolean'],
             'status_domain' => [
                 'nullable', 'string', 'max:255', 'regex:/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/',

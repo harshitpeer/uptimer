@@ -41,7 +41,7 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:60'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'timezone' => ['required', 'timezone:all'],
+            'timezone' => ['required', 'timezone:All_with_BC'],
         ]);
 
         // The email address can reset the password, so changing it needs the password.
