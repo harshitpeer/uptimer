@@ -283,7 +283,9 @@
       var tipRow = document.createElement('div'); tipRow.className = 'chart-tip__row';
       var tipKey = document.createElement('span'); tipKey.className = 'chart-tip__key';
       var tipVal = document.createElement('strong'); tipVal.className = 'chart-tip__val';
-      tipRow.appendChild(tipKey); tipRow.appendChild(tipVal);
+      var tipLabel = document.createElement('span'); tipLabel.className = 'chart-tip__label';
+      tipLabel.textContent = 'Avg response';
+      tipRow.appendChild(tipKey); tipRow.appendChild(tipVal); tipRow.appendChild(tipLabel);
       var tipMeta = document.createElement('div'); tipMeta.className = 'chart-tip__meta';
       var tipDot = document.createElement('span'); tipDot.className = 'chart-tip__dot';
       var tipStatus = document.createElement('span');
@@ -329,7 +331,7 @@
         if (rangeKey === '24h') timeStr = when.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' }) + ' · ' + when.toLocaleDateString('en-US', { timeZone: UT.tz, month: 'short', day: 'numeric' });
         else timeStr = when.toLocaleDateString('en-US', { timeZone: UT.tz, weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + when.toLocaleTimeString('en-US', { timeZone: UT.tz, hour: 'numeric', minute: '2-digit' });
         tipTime.textContent = timeStr;
-        tipKey.textContent = 'Avg response';
+        tipLabel.hidden = p.ms == null;
         if (p.status === 'none') {
           tipVal.textContent = 'No data';
           tipDot.className = 'chart-tip__dot';

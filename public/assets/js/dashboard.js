@@ -441,7 +441,7 @@
       state.range = r;
       state.openMenu = null;
       UT.$$('#rangeControl button').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-      DB.load(r).then(renderAll).catch(UT.showError);
+      DB.load(r).then(renderAll).catch(function (err) { renderAll(); UT.showError(err); });
     });
   });
 

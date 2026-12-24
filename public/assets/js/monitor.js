@@ -482,7 +482,7 @@
       var r = rangeBtn.getAttribute('data-range');
       if (!UT.RANGES[r] || r === state.range) return;
       UT.$$('#detailRange button').forEach(function (b) { b.classList.toggle('is-active', b === rangeBtn); });
-      DB.load(r).then(renderAll).catch(UT.showError);
+      DB.load(r).then(renderAll).catch(function (err) { renderAll(); UT.showError(err); });
       return;
     }
 

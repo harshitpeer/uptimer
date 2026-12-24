@@ -264,6 +264,21 @@
   };
 
   /* ---------- Toasts ---------- */
+  /* An open dialog covers, and blocks clicks on, everything outside it. So the
+     toasts live inside it while it is open, and in the browser's top layer. */
+  function placeToasts(host) {
+    var dialogs = UT.$$('dialog[open]');
+    var parent = dialogs[dialogs.length - 1] || document.body;
+    if (host.parentNode !== parent) parent.appendChild(host);
+    if (host.showPopover && !host.matches(':popover-open')) host.showPopover();
+  }
+
+  // "close" doesn't bubble, but it can be captured.
+  document.addEventListener('close', function () {
+    var host = document.getElementById('toastHost');
+    if (host) placeToasts(host);
+  }, true);
+
   UT.toast = function (message, opts) {
     opts = opts || {};
     var type = opts.type || 'success';
@@ -273,8 +288,9 @@
       host.id = 'toastHost';
       host.className = 'toast-host';
       host.setAttribute('aria-live', 'polite');
-      document.body.appendChild(host);
+      host.setAttribute('popover', 'manual');
     }
+    placeToasts(host);
     var el = document.createElement('div');
     el.className = 'toast toast--' + type;
     el.setAttribute('role', 'status');

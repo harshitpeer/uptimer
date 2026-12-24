@@ -283,6 +283,8 @@
 
   function bindOverlayEvents() {
     /* Close buttons + backdrop clicks (delegated, works after re-renders) */
+    var pressedOn = null;
+    document.addEventListener('pointerdown', function (e) { pressedOn = e.target; });
     document.addEventListener('click', function (e) {
       var closer = e.target.closest('[data-close-dialog]');
       if (closer) {
@@ -290,8 +292,8 @@
         if (d && d.open) d.close();
         return;
       }
-      if (e.target && e.target.tagName === 'DIALOG' && e.target.open) {
-        // click on backdrop closes
+      if (e.target && e.target.tagName === 'DIALOG' && e.target.open && pressedOn === e.target) {
+        // click on backdrop closes, but not a drag that started inside, like selecting text
         e.target.close();
       }
     });
@@ -547,7 +549,9 @@
       { label: 'Integrations', sub: 'Slack, PagerDuty, webhooks and more', href: UT.url('integrations'), icon: 'layers', keywords: 'integrations alerts channels' },
       { label: 'Settings', sub: 'Profile, workspace, notifications, usage, API', href: UT.url('settings'), icon: 'settings', keywords: 'settings profile usage limits api workspace' },
       { label: 'Public status page', sub: 'What your visitors see', href: DB().getWorkspace().statusUrl, icon: 'shield', keywords: 'status public page' }
-    ].forEach(function (p) {
+    ].concat(DB().getUser().isAdmin ? [
+      { label: 'Admin', sub: 'Sign-up, limits and people', href: UT.url('admin'), icon: 'server', keywords: 'admin server accounts users' }
+    ] : []).forEach(function (p) {
       items.push({ group: 'Pages', kind: 'page', label: p.label, sub: p.sub, href: p.href, icon: p.icon, keywords: p.keywords });
     });
     items.push({ group: 'Actions', kind: 'action', label: 'Add a new monitor', sub: 'Start watching another endpoint', action: 'new', icon: 'plus', keywords: 'new add create monitor endpoint' });
@@ -658,7 +662,6 @@
         dlg.close();
       }
     });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
   }
 
   function openPalette() {
@@ -753,6 +756,8 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      // Browsers and password managers send keydown without a key when they fill in a field.
+      if (!e.key) return;
       var key = e.key.toLowerCase();
       if ((e.metaKey || e.ctrlKey) && key === 'k') {
         var openDlg = document.querySelector('dialog[open]');

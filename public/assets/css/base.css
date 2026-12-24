@@ -1066,6 +1066,7 @@ dialog.modal::backdrop {
 
 .modal__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
@@ -1102,10 +1103,15 @@ dialog.modal::backdrop {
 /* ---------- Toasts ---------- */
 .toast-host {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  inset: auto 20px 20px auto;
   z-index: 500;
   display: flex;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
@@ -1436,6 +1442,16 @@ dialog.modal::backdrop {
   color: var(--text);
 }
 
+.chart-tip__label {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.chart-tip__row,
+.chart-tip__meta { white-space: nowrap; }
+
 .chart-tip__meta {
   display: flex;
   align-items: center;
@@ -1449,10 +1465,11 @@ dialog.modal::backdrop {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--good);
+  background: var(--neutral-bar);
   flex: none;
 }
 
+.chart-tip__dot.is-up { background: var(--good); }
 .chart-tip__dot.is-degraded { background: var(--warn); }
 .chart-tip__dot.is-down { background: var(--crit); }
 

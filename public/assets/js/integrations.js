@@ -47,6 +47,14 @@
     }).join('');
   }
 
+  /* The policy and the monitor dialog also depend on what is connected. */
+  function applyList(list) {
+    state.list = list;
+    renderGrid();
+    renderPolicy();
+    return DB.refresh().catch(function () { /* it is saved; the next page load catches up */ });
+  }
+
   /* ---------- Connect dialog ---------- */
   function fieldHTML(f) {
     var id = 'if-' + f.key;
@@ -87,9 +95,7 @@
     var values = {};
     it.fields.forEach(function (f) { values[f.key] = form.elements[f.key].value.trim(); });
     showError('');
-    UT.busy(UT.$('#intSave'), UT.api('PUT', 'app/integrations/' + it.id, values)).then(function (list) {
-      state.list = list;
-      renderGrid();
+    UT.busy(UT.$('#intSave'), UT.api('PUT', 'app/integrations/' + it.id, values).then(applyList)).then(function () {
       UT.toast(it.connected ? it.name + ' updated.' : it.name + ' connected for every monitor. Send a test to be sure.');
       open(it.id);
     }).catch(function (err) { showError(err.message); });
@@ -113,9 +119,7 @@
       text: 'Alerts stop going there, and its saved details are removed.',
       confirmLabel: 'Disconnect',
       onConfirm: function () {
-        UT.api('DELETE', 'app/integrations/' + it.id).then(function (list) {
-          state.list = list;
-          renderGrid();
+        UT.api('DELETE', 'app/integrations/' + it.id).then(applyList).then(function () {
           UT.toast(it.name + ' disconnected.', { type: 'info' });
         }).catch(UT.showError);
       }

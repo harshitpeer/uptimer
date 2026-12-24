@@ -27,6 +27,8 @@
       var on = b.getAttribute('data-tab') === tab;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', String(on));
+      // On small screens the tabs scroll sideways, so bring the open one into view.
+      if (on) nav.scrollLeft += b.getBoundingClientRect().left - nav.getBoundingClientRect().left - 16;
     });
     UT.$$('.settings-panel').forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== tab; });
     if (updateHash) history.replaceState(null, '', '#' + tab);
@@ -51,7 +53,7 @@
   function values(form) {
     var out = {};
     Array.prototype.forEach.call(form.elements, function (el) {
-      if (el.name) out[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      if (el.name) out[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'password' ? el.value : el.value.trim();
     });
     return out;
   }
