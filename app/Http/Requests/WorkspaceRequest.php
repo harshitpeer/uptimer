@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Workspace;
 use App\Services\InstanceSettings;
+use App\Services\Timezones;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,10 @@ class WorkspaceRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        $this->merge(['status_domain' => Str::lower(trim((string) $this->input('status_domain'))) ?: null]);
+        $this->merge([
+            'status_domain' => Str::lower(trim((string) $this->input('status_domain'))) ?: null,
+            'timezone' => Timezones::current($this->input('timezone')) ?? $this->input('timezone'),
+        ]);
     }
 
     /**
@@ -26,7 +30,7 @@ class WorkspaceRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:40'],
             'slug' => ['required', 'string', 'regex:/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/', Rule::unique(Workspace::class)->ignore($workspaceId)],
             'default_interval' => ['required', 'integer', Rule::in(array_keys(app(InstanceSettings::class)->intervals()))],
-            'timezone' => ['required', 'timezone:All_with_BC'],
+            'timezone' => ['required', 'timezone:all'],
             'status_page_enabled' => ['required', 'boolean'],
             'status_domain' => [
                 'nullable', 'string', 'max:255', 'regex:/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/',

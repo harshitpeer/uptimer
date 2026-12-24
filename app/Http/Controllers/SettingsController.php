@@ -10,6 +10,7 @@ use App\Models\Incident;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Presenter;
+use App\Services\Timezones;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,13 +36,16 @@ class SettingsController extends Controller
 
     public function updateProfile(Request $request): Response
     {
-        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email'))),
+            'timezone' => Timezones::current($request->input('timezone')) ?? $request->input('timezone'),
+        ]);
         $user = $request->user();
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:60'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'timezone' => ['required', 'timezone:All_with_BC'],
+            'timezone' => ['required', 'timezone:all'],
         ]);
 
         // The email address can reset the password, so changing it needs the password.

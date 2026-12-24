@@ -66,7 +66,7 @@ it('never lets the browser timezone block sign-up', function (?string $sent, str
 
     expect(User::sole())->timezone->toBe($saved)->workspace->timezone->toBe($saved);
 })->with([
-    'older name' => ['Asia/Calcutta', 'Asia/Calcutta'],
+    'older name' => ['Asia/Calcutta', 'Asia/Kolkata'],
     'unknown name' => ['Etc/Unknown', 'UTC'],
     'not sent' => [null, 'UTC'],
 ]);
@@ -81,7 +81,14 @@ it('saves settings with an older timezone name', function () {
         'name' => $workspace->name, 'slug' => $workspace->slug, 'default_interval' => 60, 'timezone' => 'Asia/Calcutta', 'status_page_enabled' => true,
     ])->assertSuccessful();
 
-    expect($user->refresh())->timezone->toBe('Asia/Calcutta')->workspace->timezone->toBe('Asia/Calcutta');
+    expect($user->refresh())->timezone->toBe('Asia/Kolkata')->workspace->timezone->toBe('Asia/Kolkata');
+});
+
+it('refuses an unknown timezone in settings', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->putJson(route('app.settings.profile'), ['name' => $user->name, 'email' => $user->email, 'timezone' => 'Etc/Unknown'])
+        ->assertJsonValidationErrorFor('timezone');
 });
 
 it('sends a reset link without saying whether the account exists', function () {

@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use App\Services\InstanceSettings;
-use DateTimeZone;
+use App\Services\Timezones;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -21,18 +21,9 @@ class RegisterRequest extends FormRequest
     {
         $this->merge([
             'email' => Str::lower(trim((string) $this->input('email'))),
-            'timezone' => $this->knownTimezone(),
+            // The browser fills this in, so a name we don't know must not block sign-up.
+            'timezone' => Timezones::current($this->input('timezone')),
         ]);
-    }
-
-    /**
-     * The browser fills this in, so a name PHP doesn't know must not block sign-up.
-     */
-    private function knownTimezone(): ?string
-    {
-        $timezone = $this->input('timezone');
-
-        return in_array($timezone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true) ? $timezone : null;
     }
 
     /**
@@ -45,7 +36,7 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
             'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
             'terms' => ['accepted'],
-            'timezone' => ['nullable', 'timezone:All_with_BC'],
+            'timezone' => ['nullable', 'timezone:all'],
         ];
     }
 }
