@@ -754,6 +754,23 @@ a.app-banner:hover {
 
 .app-banner--degraded .app-banner__cta { color: var(--warn-text); }
 
+.app-banner--update {
+  background: var(--blue-soft);
+  border-color: #cfe1f8;
+}
+
+.app-banner--update .app-banner__icon {
+  background: #d6e7fc;
+  color: var(--blue-ink);
+}
+
+.app-banner--update .app-banner__cta { color: var(--blue-ink); }
+
+.app-banner--update code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
 .app-banner--info {
   background: #eef4fc;
   border-color: #d3e2f6;

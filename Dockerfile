@@ -49,7 +49,8 @@ exec apache2-foreground
 SH
 
 ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr LOG_LEVEL=warning \
-    DB_CONNECTION=sqlite DB_DATABASE=/data/uptimer.sqlite
+    DB_CONNECTION=sqlite DB_DATABASE=/data/uptimer.sqlite \
+    UPTIMER_DOCKER=true
 
 USER www-data
 VOLUME /data

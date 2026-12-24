@@ -1,11 +1,25 @@
 <x-layouts.app title="Admin" page="admin" :data="$data" :live="false" :scripts="['settings']">
         <div class="page-head">
           <div class="page-head__title">
-            <div class="page-head__eyebrow">This server</div>
+            <div class="page-head__eyebrow">This server · Uptimer {{ config('uptimer.version') }}</div>
             <h1>Admin</h1>
             <p>Decide who can sign up and how much each account can use.</p>
           </div>
         </div>
+
+        @if ($update)
+          <a class="app-banner app-banner--update" href="{{ $update->notesUrl }}" target="_blank" rel="noopener">
+            <span class="app-banner__icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
+            <span class="app-banner__text"><strong>Uptimer {{ $update->version }} is available.</strong>
+              @if (config('uptimer.docker'))
+                Extract the new version over the old files, then run <code>docker compose up -d --build</code>.
+              @else
+                To update, run <code>php artisan uptimer:update</code> on your server.
+              @endif
+            </span>
+            <span class="app-banner__cta">What’s new</span>
+          </a>
+        @endif
 
         <div class="settings-layout">
           <nav class="settings-nav" id="settingsNav" aria-label="Admin sections">

@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use App\Services\InstanceSettings;
 use App\Services\Presenter;
+use App\Services\Updates\ReleaseFeed;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,10 +15,11 @@ use Illuminate\Validation\ValidationException;
 
 class AdminController extends Controller
 {
-    public function show(Request $request, Presenter $presenter, InstanceSettings $settings): View
+    public function show(Request $request, Presenter $presenter, InstanceSettings $settings, ReleaseFeed $releases): View
     {
         return view('app.admin', [
             'settings' => $settings->all(),
+            'update' => $releases->available(),
             'users' => User::query()->with(['workspaces' => fn ($query) => $query->withCount('monitors')])->orderBy('name')->paginate(50),
             'data' => $presenter->shell($request->user()),
         ]);

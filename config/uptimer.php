@@ -11,6 +11,16 @@ return [
     'repository' => env('UPTIMER_REPOSITORY', 'https://github.com/harshitpeer/uptimer'),
 
     /*
+    | Look for a new version on GitHub once a day and tell admins about it.
+    */
+    'update_check' => (bool) env('UPTIMER_UPDATE_CHECK', true),
+
+    /*
+    | Set by the Docker image, where updates come from rebuilding it.
+    */
+    'docker' => (bool) env('UPTIMER_DOCKER', false),
+
+    /*
     | Uptimer opens on the login page. Turn this on to show the project's
     | landing page at "/" instead.
     */

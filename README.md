@@ -139,28 +139,61 @@ Most settings are in the app. These are in `.env`:
 | `MAIL_*` | How email is sent. `MAIL_MAILER=log` sends nothing |
 | `TRUSTED_PROXIES` | IPs of the proxy in front of Uptimer, or `*` |
 | `UPTIMER_LANDING_PAGE` | `true` shows the project's landing page at `/` |
+| `UPTIMER_UPDATE_CHECK` | `false` stops the daily look for a new version |
 | `UPTIMER_CHECK_TIMEOUT` | Seconds before a check counts as failed. Default 10 |
 
 To use your own domain for a status page, point it at this server, add it to your web server or cPanel account, then enter it under **Settings → Workspace**.
 
 ## Updating
 
-Your version is the `version` line in `config/uptimer.php`. Read the [release notes](https://github.com/harshitpeer/uptimer/releases) for the one you are moving to, and back up your database and `.env` first.
+The Admin page shows your version and tells you when a newer one is out. Uptimer asks GitHub once a day; set `UPTIMER_UPDATE_CHECK=false` to turn that off.
 
-1. [Download `uptimer.zip`](#choose-a-version) for the latest version, or a specific one, into the folder that contains `uptimer`.
+### Shared hosting or your own server
+
+From version 1.1.0 on, run this in the `uptimer` folder, as the user who owns its files:
+
+```bash
+php artisan uptimer:update
+```
+
+It downloads and verifies the new version, pauses checks, backs up, replaces the files, updates the database and starts again. If the files can't be replaced, the old ones are put back. Add `--to=1.2.0` for a specific version.
+
+SQLite databases are backed up for you. **With MySQL, MariaDB or PostgreSQL, make a backup yourself first.** The backup of your files, `.env` and SQLite database goes in `storage/app/backups`, which keeps the last two. Changes you made to Uptimer's own files are replaced, but stay in that backup.
+
+**No Terminal?** Add a cron job that runs the update, set to *Once Per Minute*. cPanel emails you the output. Remove it once that says you have the new version:
+
+```bash
+cd ~/uptimer && php artisan uptimer:update --no-interaction --backed-up
+```
+
+`--backed-up` says that you have a backup of your database.
+
+### Docker
+
+Read the [release notes](https://github.com/harshitpeer/uptimer/releases) and back up the `uptimer-data` volume. Then [download `uptimer.zip`](#choose-a-version) into the folder that contains `uptimer`, and run:
+
+```bash
+unzip -o uptimer.zip
+cd uptimer
+docker compose up -d --build
+```
+
+### By hand
+
+For version 1.0.0, or when the command can't run. Back up your database and `.env` first.
+
+1. [Download `uptimer.zip`](#choose-a-version) into the folder that contains `uptimer`.
 2. Extract it over the old files with `unzip -o uptimer.zip`. Your `.env`, database and logs are not in the zip, so they are kept.
-3. Finish the update from inside the `uptimer` folder:
+3. In the `uptimer` folder, run:
 
    ```bash
-   # Shared hosting or your own server
    php artisan migrate --force
    php artisan optimize:clear
-
-   # Docker
-   docker compose up -d --build
    ```
 
-**Installed with Git?** Switch to a release instead of pulling `main`, using the version you want:
+4. On cPanel, check that the domain still uses PHP 8.4 or newer. cPanel keeps that setting in `.htaccess`, which the zip replaces.
+
+**Installed with Git?** Switch to a release instead of pulling `main`, using the version you want, then do step 3:
 
 ```bash
 git fetch --tags
@@ -168,9 +201,9 @@ git checkout v1.0.0
 composer install --no-dev --optimize-autoloader   # not needed with Docker
 ```
 
-Then do step 3.
+### Going back to an older version
 
-**Going back to an older version?** Installing older files does not undo database changes. Restore the backup you made before updating as well.
+Installing older files does not undo database changes, so restore both from the backup made before updating. After `uptimer:update`, the old files are in `files` inside the backup folder: copy them over the current ones, restore the database, then run `php artisan optimize:clear` and `php artisan up`. If an update was left unfinished, delete `storage/app/updates/pending.json` first.
 
 ## API
 

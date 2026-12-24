@@ -6,6 +6,8 @@ use App\Jobs\RefreshCertificate;
 use App\Jobs\SendWeeklyDigests;
 use App\Models\Monitor;
 use App\Services\Monitoring\CheckRunner;
+use App\Services\Updates\ReleaseFeed;
+use App\Services\Updates\Updater;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -15,6 +17,8 @@ use Illuminate\Support\Facades\Schedule;
 | many shared hosts turn off.
 */
 
+Schedule::call(fn () => app(Updater::class)->finishIfPending())->everyMinute()->evenInMaintenanceMode()->name('finish-update');
+Schedule::call(fn () => app(ReleaseFeed::class)->refreshIfStale())->hourly()->name('look-for-updates');
 Schedule::call(fn () => EscalateIncidents::dispatchSync())->everyMinute()->name('escalate-incidents');
 Schedule::call(fn () => SendWeeklyDigests::dispatchSync())->hourly()->name('weekly-digests');
 Schedule::call(fn () => PruneHistory::dispatchSync())->dailyAt('03:10')->name('prune-history');

@@ -18,6 +18,8 @@ services:
       # made up and printed in "docker compose logs".
       UPTIMER_ADMIN_EMAIL: ${UPTIMER_ADMIN_EMAIL:-}
       UPTIMER_ADMIN_PASSWORD: ${UPTIMER_ADMIN_PASSWORD:-}
+      # Set to false to stop looking for new versions once a day.
+      UPTIMER_UPDATE_CHECK: ${UPTIMER_UPDATE_CHECK:-true}
       MAIL_MAILER: ${MAIL_MAILER:-log}
       MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
       MAIL_HOST: ${MAIL_HOST:-127.0.0.1}
