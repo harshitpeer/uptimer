@@ -1,0 +1,20 @@
+# For shared hosting where the domain points at this folder and can't be
+# pointed at "public" instead. Everything is served from "public", so .env,
+# the database and the code can't be downloaded.
+<IfModule mod_dir.c>
+    DirectorySlash Off
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Drop trailing slashes here, or "public" would show up in the address.
+    RewriteCond %{REQUEST_URI} ^(.+)/$
+    RewriteRule ^(?!public(/|$)). %1 [L,R=301]
+
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

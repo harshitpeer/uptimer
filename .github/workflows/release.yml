@@ -1,0 +1,31 @@
+name: Release
+
+# Push a tag such as v1.0.0 to publish a zip that runs without Composer.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+      - name: Build uptimer.zip
+        run: |
+          rm -f bootstrap/cache/*.php .env
+          mkdir -p ../build
+          rsync -a --exclude='/.git' --exclude='/.github' --exclude='/.claude' --exclude='/.cursor' --exclude='/.grok' \
+            --exclude='/.mcp.json' --exclude='/boost.json' --exclude='/AGENTS.md' --exclude='/CLAUDE.md' \
+            --exclude='/tests' --exclude='/phpunit.xml' ./ ../build/uptimer/
+          cd ../build && zip -qr uptimer.zip uptimer
+      - run: gh release create "$GITHUB_REF_NAME" ../build/uptimer.zip --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

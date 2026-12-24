@@ -1,0 +1,30 @@
+services:
+  uptimer:
+    build: .
+    image: uptimer
+    restart: unless-stopped
+    ports:
+      - "${UPTIMER_PORT:-3000}:8080"
+    volumes:
+      - uptimer-data:/data
+    environment:
+      # The address people open. Alerts link to it.
+      APP_URL: ${UPTIMER_URL:-http://localhost:3000}
+      # Set to true when people open Uptimer over https.
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      # Set to * when a reverse proxy such as Caddy, Nginx or Traefik is in front.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Optional: makes an admin on first start. Without a password, one is
+      # made up and printed in "docker compose logs".
+      UPTIMER_ADMIN_EMAIL: ${UPTIMER_ADMIN_EMAIL:-}
+      UPTIMER_ADMIN_PASSWORD: ${UPTIMER_ADMIN_PASSWORD:-}
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-127.0.0.1}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-uptimer@example.com}
+
+volumes:
+  uptimer-data:

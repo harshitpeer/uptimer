@@ -1,0 +1,12 @@
+.*
+!.env.example
+vendor
+tests
+database/*.sqlite*
+bootstrap/cache/*.php
+storage/logs/*.log
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*.php
+Dockerfile
+compose.yaml
