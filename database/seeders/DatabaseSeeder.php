@@ -107,7 +107,7 @@ class DatabaseSeeder extends Seeder
             } else {
                 $monitor->forceFill([
                     'status' => $impact === Impact::Down ? MonitorStatus::Down : MonitorStatus::Degraded,
-                    'last_response_ms' => $impact === Impact::Down ? null : 1840,
+                    'last_response_ms' => $impact === Impact::Down ? null : 3840,
                 ])->save();
             }
         }

@@ -61,10 +61,12 @@
                         <label for="setRole">Role</label>
                         <input class="input" id="setRole" type="text" value="{{ ucfirst($user->role->value) }}" disabled>
                       </div>
+                      @if ($user->hasPassword())
                       <div class="field full" id="emailConfirm" hidden>
                         <label for="setCurrentPassword">Current password <small>Needed to change your email</small></label>
                         <input class="input" id="setCurrentPassword" name="current_password" type="password" autocomplete="current-password">
                       </div>
+                      @endif
                     </div>
                     <div class="panel-foot">
                       <button class="btn btn-dark" type="submit"><span class="btn-label">Save changes</span></button>
@@ -76,22 +78,24 @@
               <div class="panel-card" style="margin-top:16px">
                 <div class="panel-card__head">
                   <h2>Password</h2>
-                  <p>Changing it signs you out everywhere else.</p>
+                  <p>{{ $user->hasPassword() ? 'Changing it signs you out everywhere else.' : 'You log in with Google. Set a password if you want to log in without it too.' }}</p>
                 </div>
                 <div class="panel-card__body">
-                  <form data-save="app/settings/password" data-saved="Password changed." data-clear novalidate>
+                  <form data-save="app/settings/password" data-saved="{{ $user->hasPassword() ? 'Password changed.' : 'Password set.' }}" {{ $user->hasPassword() ? 'data-clear' : 'data-reload' }} novalidate>
                     <div class="form-grid">
+                      @if ($user->hasPassword())
                       <div class="field">
                         <label for="pwCurrent">Current password</label>
                         <input class="input" id="pwCurrent" name="current_password" type="password" autocomplete="current-password">
                       </div>
+                      @endif
                       <div class="field">
                         <label for="pwNew">New password</label>
                         <input class="input" id="pwNew" name="password" type="password" autocomplete="new-password" placeholder="8+ characters, a letter and a number">
                       </div>
                     </div>
                     <div class="panel-foot">
-                      <button class="btn btn-dark" type="submit"><span class="btn-label">Change password</span></button>
+                      <button class="btn btn-dark" type="submit"><span class="btn-label">{{ $user->hasPassword() ? 'Change password' : 'Set password' }}</span></button>
                     </div>
                   </form>
                 </div>
@@ -104,7 +108,9 @@
                 </div>
                 <div class="panel-card__body">
                   <form class="danger-row" id="deleteForm" novalidate>
+                    @if ($user->hasPassword())
                     <input class="input" name="current_password" type="password" autocomplete="current-password" placeholder="Current password" aria-label="Current password" style="max-width:280px">
+                    @endif
                     <button class="btn btn-danger-ghost" type="submit">Delete my account</button>
                   </form>
                 </div>
@@ -162,6 +168,14 @@
                     </div>
                   </form>
                 </div>
+              </div>
+
+              <div class="panel-card" style="margin-bottom:16px">
+                <div class="panel-card__head">
+                  <h2>Groups</h2>
+                  <p>Monitors in a group are listed together on your status page. To add a group, choose “New group” when you add or edit a monitor.</p>
+                </div>
+                <div class="panel-card__body" id="groupList"></div>
               </div>
 
               <div class="panel-card danger-zone">
@@ -288,4 +302,30 @@
             </section>
           </div>
         </div>
+
+        <x-slot:dialogs>
+          <dialog class="modal modal--sm" id="groupDialog" aria-labelledby="groupTitle">
+            <form class="modal__form" id="groupForm" novalidate>
+              <div class="modal__head">
+                <div><h2 class="modal__title" id="groupTitle"></h2><p class="modal__sub" id="groupHelp"></p></div>
+                <button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></svg></button>
+              </div>
+              <div class="modal__body">
+                <div class="field" id="groupNameField">
+                  <label for="groupName">Group name</label>
+                  <input class="input" id="groupName" type="text" maxlength="40" autocomplete="off">
+                </div>
+                <div class="field" id="groupTargetField">
+                  <label for="groupTarget" id="groupTargetLabel"></label>
+                  <select class="select" id="groupTarget"></select>
+                </div>
+                <p class="form-error" id="groupError" role="alert" hidden></p>
+              </div>
+              <div class="modal__foot">
+                <button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>
+                <button class="btn" type="submit" id="groupSubmit"><span class="btn-label"></span></button>
+              </div>
+            </form>
+          </dialog>
+        </x-slot:dialogs>
 </x-layouts.app>

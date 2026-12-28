@@ -29,7 +29,13 @@ class ResetPasswordController extends Controller
         $validated['email'] = Str::lower($validated['email']);
 
         $status = Password::reset($validated, function (User $user, string $password): void {
-            $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            // Opening the link proves the address is theirs, so anyone who got in before is logged out.
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+                'email_verified_at' => $user->email_verified_at ?? now(),
+            ])->save();
+            $user->endSessions();
         });
 
         if ($status !== Password::PasswordReset) {

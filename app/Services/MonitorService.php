@@ -33,7 +33,6 @@ class MonitorService
 
             return $workspace->monitors()->create([
                 'interval' => max($workspace->default_interval, $this->settings->minInterval()),
-                'group_name' => config('uptimer.groups')[1],
                 'channels' => $workspace->integrations()->pluck('type')->all(),
                 ...$attributes,
             ]);

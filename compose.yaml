@@ -20,6 +20,9 @@ services:
       UPTIMER_ADMIN_PASSWORD: ${UPTIMER_ADMIN_PASSWORD:-}
       # Set to false to stop looking for new versions once a day.
       UPTIMER_UPDATE_CHECK: ${UPTIMER_UPDATE_CHECK:-true}
+      # Optional: let people log in with Google. The README says where to get these.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       MAIL_MAILER: ${MAIL_MAILER:-log}
       MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
       MAIL_HOST: ${MAIL_HOST:-127.0.0.1}

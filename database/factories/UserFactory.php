@@ -41,4 +41,9 @@ class UserFactory extends Factory
     {
         return $this->state(['role' => Role::Admin]);
     }
+
+    public function unverified(): static
+    {
+        return $this->state(['email_verified_at' => null]);
+    }
 }

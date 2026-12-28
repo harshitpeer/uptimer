@@ -335,7 +335,7 @@
         '<div class="kv"><span>Alert threshold</span><strong>' + esc(UT.fmtMs(threshold())) + '</strong></div>' +
         '<div class="kv"><span>Expected response</span><strong>HTTP 2xx or 3xx · within 10s</strong></div>' +
         '<div class="kv" style="align-items:flex-start"><span style="padding-top:4px">Alert channels</span><div class="chip-list">' + channelChips + '</div></div>' +
-        '<div class="kv"><span>Group</span><strong>' + esc(m.group) + '</strong></div>' +
+        '<div class="kv"><span>Group</span><strong>' + esc(m.group || 'No group') + '</strong></div>' +
       '</div>' +
     '</section>';
 

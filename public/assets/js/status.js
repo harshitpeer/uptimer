@@ -96,17 +96,22 @@
       return;
     }
     var groups = [];
-    monitors.forEach(function (m) { if (groups.indexOf(m.group) === -1) groups.push(m.group); });
+    monitors.forEach(function (m) { if (m.group && groups.indexOf(m.group) === -1) groups.push(m.group); });
+    // Monitors without a group come last, and need a heading only next to others.
+    var hasGroups = groups.length > 0;
+    groups.push(null);
 
     groups.forEach(function (groupName) {
       var members = monitors.filter(function (m) { return m.group === groupName; });
       if (!members.length) return;
       var group = document.createElement('div');
       group.className = 'comp-group';
-      var label = document.createElement('div');
-      label.className = 'comp-group__label';
-      label.textContent = groupName;
-      group.appendChild(label);
+      if (hasGroups) {
+        var label = document.createElement('div');
+        label.className = 'comp-group__label';
+        label.textContent = groupName || 'Other';
+        group.appendChild(label);
+      }
 
       members.forEach(function (m) {
         var row = document.createElement('div');

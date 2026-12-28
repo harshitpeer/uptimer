@@ -131,6 +131,20 @@ php artisan uptimer:admin
 
 Run it again with an existing email to make that person an admin or reset their password. Sign-up is closed until an admin opens it on the **Admin** page, where you also set limits for each account. Everyone starts with their own workspace and can add more from the menu at the top of the sidebar, up to the limit you set.
 
+Admins can see every monitor on the server under **Admin → Monitors**.
+
+### Log in with Google
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create an OAuth client of the type *Web application*.
+2. Add the redirect address shown under **Admin → Limits and access**. It is your Uptimer address followed by `/login/google/callback`.
+3. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+People who already have an account with the same email address are logged in to it. Anyone else gets a new account, but only while sign-up is open.
+
+### Verify email addresses
+
+If strangers can sign up, turn on **Verify email addresses** under **Admin → Limits and access**. Members then open a link sent to their address before they can use Uptimer, so nobody can register with somebody else's. It needs working email (`MAIL_*`), and never applies to admins.
+
 ## Settings
 
 Most settings are in the app. These are in `.env`:
@@ -139,6 +153,7 @@ Most settings are in the app. These are in `.env`:
 |---|---|
 | `APP_URL` | The address used for links in alerts |
 | `MAIL_*` | How email is sent. `MAIL_MAILER=log` sends nothing |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on [Google login](#log-in-with-google) |
 | `TRUSTED_PROXIES` | IPs of the proxy in front of Uptimer, or `*` |
 | `UPTIMER_LANDING_PAGE` | `true` shows the project's landing page at `/` |
 | `UPTIMER_UPDATE_CHECK` | `false` stops the daily look for a new version |
@@ -148,7 +163,9 @@ To use your own domain for a status page, point it at this server, add it to you
 
 ## Updating
 
-The Admin page shows your version and tells you when a newer one is out. Uptimer asks GitHub once a day; set `UPTIMER_UPDATE_CHECK=false` to turn that off.
+Uptimer asks GitHub once a day for a newer version, and tells admins on the Overview and Admin pages when there is one. Set `UPTIMER_UPDATE_CHECK=false` to turn that off.
+
+From version 1.4.0 on, press **Update now** in that notice. Cron installs the update within a minute or so. With Docker or Git, or to use the command line, follow the steps below.
 
 ### Shared hosting or your own server
 
@@ -226,7 +243,7 @@ curl https://uptime.example.com/api/v1/monitors -H "Authorization: Bearer YOUR_A
 
 Requests use your first workspace. To use another, send its number in an `X-Workspace` header; **Settings → API** shows it for the workspace you have open.
 
-Fields when saving a monitor: `name`, `url`, `group`, `interval` (seconds), `threshold_ms`, `channels`, `is_public`.
+Fields when saving a monitor: `name`, `url`, `group`, `interval` (seconds), `threshold_ms`, `channels`, `is_public`. A monitor without a `group` has `null` there.
 
 **Webhooks** are JSON. If you set a secret, check that the `X-Uptimer-Signature` header equals `sha256=` followed by the HMAC-SHA256 of the raw body, using your secret as the key.
 

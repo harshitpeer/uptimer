@@ -1,4 +1,4 @@
-<x-layouts.app title="Overview" page="overview" :data="$data" source="app/overview" :scripts="['dashboard']">
+<x-layouts.app title="Overview" page="overview" :data="$data" source="app/overview" :scripts="$update ? ['dashboard', 'update'] : ['dashboard']">
         <div class="page-head">
           <div class="page-head__title">
             <div class="page-head__eyebrow" id="todayLabel"></div>
@@ -15,6 +15,7 @@
           </div>
         </div>
 
+        <x-update-notice :update="$update" dismissible />
         <div id="dashBanner"></div>
 
         <!-- KPI row -->

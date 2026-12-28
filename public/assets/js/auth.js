@@ -40,6 +40,9 @@
   var zone = UT.$('#timezone');
   if (zone) try { zone.value = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
 
+  var google = UT.$('#googleLogin');
+  if (google) try { google.href += '?timezone=' + encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) {}
+
   /* ---------- Password strength ---------- */
   var meter = UT.$('#pwMeter');
   if (meter) {

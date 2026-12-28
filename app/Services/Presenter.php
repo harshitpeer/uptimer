@@ -32,7 +32,6 @@ class Presenter
     {
         $workspace = $user->workspace;
         $monitors = $workspace->monitors()->orderBy('name')->get();
-        $lastRun = CheckRunner::lastRunAt();
 
         return [
             'user' => [
@@ -52,12 +51,12 @@ class Presenter
                 'minIntervalSec' => $this->settings->minInterval(),
                 'historyDays' => $this->settings->historyDays(),
             ],
-            'scheduler' => ['running' => $lastRun !== null && $lastRun > now()->timestamp - 600, 'lastRunAt' => $lastRun],
+            'scheduler' => ['running' => CheckRunner::isScheduled(), 'lastRunAt' => CheckRunner::lastRunAt()],
             'channels' => $workspace->integrations()->pluck('type')
                 ->map(fn (string $type): array => ['id' => $type, 'label' => IntegrationCatalog::names()[$type] ?? $type])
                 ->values(),
             'intervals' => collect($this->settings->intervals())->map(fn (string $label, int $value): array => compact('value', 'label'))->values(),
-            'groups' => $monitors->pluck('group_name')->concat(config('uptimer.groups'))->unique()->values(),
+            'groups' => $monitors->pluck('group_name')->whereNotNull()->concat($workspace->offeredGroups())->unique()->values(),
             'monitors' => $monitors->map($this->monitor(...)),
             'incidents' => $this->incidents($workspace),
         ];

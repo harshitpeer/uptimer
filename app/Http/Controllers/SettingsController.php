@@ -9,6 +9,7 @@ use App\Models\CheckRollup;
 use App\Models\Incident;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\EmailVerification;
 use App\Services\Presenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class SettingsController extends Controller
         ]);
     }
 
-    public function updateProfile(Request $request): Response
+    public function updateProfile(Request $request, EmailVerification $verification): Response
     {
         $request->merge([
             'email' => Str::lower(trim((string) $request->input('email'))),
@@ -47,10 +48,14 @@ class SettingsController extends Controller
 
         // The email address can reset the password, so changing it needs the password.
         if ($validated['email'] !== $user->email) {
-            $request->validate(['current_password' => ['required', 'current_password']]);
+            $request->validate(self::currentPasswordRules($user));
         }
 
         $user->update($validated);
+
+        if ($user->wasChanged('email') && $verification->isRequiredFor($user)) {
+            $verification->send($user);
+        }
 
         return response()->noContent();
     }
@@ -58,7 +63,7 @@ class SettingsController extends Controller
     public function updatePassword(Request $request): Response
     {
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            ...self::currentPasswordRules($request->user()),
             'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
         ]);
 
@@ -66,12 +71,7 @@ class SettingsController extends Controller
         $user->forceFill(['password' => $validated['password'], 'remember_token' => Str::random(60)])->save();
 
         // Sign out everywhere else.
-        if (config('session.driver') === 'database') {
-            DB::table(config('session.table'))
-                ->where('user_id', $user->id)
-                ->where('id', '!=', $request->session()->getId())
-                ->delete();
-        }
+        $user->endSessions(except: $request->session()->getId());
 
         return response()->noContent();
     }
@@ -130,8 +130,8 @@ class SettingsController extends Controller
 
     public function destroyAccount(Request $request): Response
     {
-        $request->validate(['current_password' => ['required', 'current_password']]);
         $user = $request->user();
+        $request->validate(self::currentPasswordRules($user));
 
         if ($user->isAdmin() && User::where('role', Role::Admin)->count() === 1) {
             throw ValidationException::withMessages([
@@ -159,6 +159,16 @@ class SettingsController extends Controller
             $workspaces->filter(fn (Workspace $workspace): bool => $workspace->users()->doesntExist())
                 ->each(fn (Workspace $workspace) => $workspace->delete());
         });
+    }
+
+    /**
+     * There is nothing to ask for when somebody only logs in with Google.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function currentPasswordRules(User $user): array
+    {
+        return $user->hasPassword() ? ['current_password' => ['required', 'current_password']] : [];
     }
 
     private function mask(string $key): string

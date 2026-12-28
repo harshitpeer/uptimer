@@ -44,7 +44,7 @@ it('stops at the workspace limit the admin set', function () {
 });
 
 it('lets an admin change the workspace limit', function () {
-    $settings = ['registration_open' => false, 'allow_private_targets' => false, 'monitor_limit' => 20, 'min_interval' => 30, 'history_days' => 180];
+    $settings = ['registration_open' => false, 'verify_email' => false, 'allow_private_targets' => false, 'monitor_limit' => 20, 'min_interval' => 30, 'history_days' => 180];
     $this->actingAs(User::factory()->admin()->create());
 
     $this->putJson(route('app.admin.settings'), [...$settings, 'workspace_limit' => 0])->assertJsonValidationErrorFor('workspace_limit');

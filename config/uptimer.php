@@ -2,7 +2,7 @@
 
 return [
 
-    'version' => '1.3.0',
+    'version' => '1.4.0',
 
     /*
     | Where the source code lives. Shown in the footer, the landing page and the
@@ -58,6 +58,7 @@ return [
     */
     'defaults' => [
         'registration_open' => false,
+        'verify_email' => false,
         'workspace_limit' => 3,
         'monitor_limit' => 20,
         'min_interval' => 30,
@@ -72,7 +73,5 @@ return [
         900 => 'Every 15 minutes',
         3600 => 'Every hour',
     ],
-
-    'groups' => ['Core API', 'Web & apps', 'Infrastructure'],
 
 ];

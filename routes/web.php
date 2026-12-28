@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\GoogleLoginController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GroupController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IntegrationController;
@@ -13,7 +16,9 @@ use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatusPageController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Middleware\EnsureEmailIsConfirmed;
 use App\Http\Middleware\UseWorkspace;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +33,8 @@ Route::post('subscriptions/{subscriber:token}/unsubscribe', [SubscriberControlle
 Route::middleware('guest')->group(function (): void {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:login');
+    Route::get('login/google', [GoogleLoginController::class, 'redirect'])->name('login.google');
+    Route::get('login/google/callback', [GoogleLoginController::class, 'callback'])->middleware('throttle:sensitive')->name('login.google.callback');
     Route::get('register', [RegisterController::class, 'create'])->name('register');
     Route::post('register', [RegisterController::class, 'store'])->middleware('throttle:sensitive');
     Route::get('forgot-password', [ForgotPasswordController::class, 'create'])->name('password.request');
@@ -38,6 +45,13 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('verify-email', [EmailVerificationController::class, 'show'])->name('verification.notice');
+    Route::put('verify-email', [EmailVerificationController::class, 'update'])->middleware('throttle:sensitive')->name('verification.update');
+    Route::post('verify-email', [EmailVerificationController::class, 'send'])->middleware('throttle:sensitive')->name('verification.send');
+    Route::get('verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware('throttle:sensitive')->name('verification.verify');
+});
+
+Route::middleware(['auth', EnsureEmailIsConfirmed::class])->group(function (): void {
 
     Route::get('dashboard', [DashboardController::class, 'show'])->name('dashboard');
     Route::get('monitors/{monitor}', [MonitorController::class, 'show'])->middleware('can:access,monitor')->name('monitors.show');
@@ -79,6 +93,8 @@ Route::middleware('auth')->group(function (): void {
         Route::put('settings/password', [SettingsController::class, 'updatePassword'])->middleware('throttle:sensitive')->name('settings.password');
         Route::put('settings/workspace', [SettingsController::class, 'updateWorkspace'])->name('settings.workspace');
         Route::put('settings/notifications', [SettingsController::class, 'updateNotifications'])->name('settings.notifications');
+        Route::put('settings/groups', [GroupController::class, 'update'])->name('settings.groups.update');
+        Route::delete('settings/groups', [GroupController::class, 'destroy'])->name('settings.groups.destroy');
         Route::get('settings/api-key', [SettingsController::class, 'showApiKey'])->name('settings.api-key');
         Route::post('settings/api-key', [SettingsController::class, 'regenerateApiKey'])->name('settings.api-key.regenerate');
         Route::delete('settings/history', [SettingsController::class, 'clearHistory'])->name('settings.history');
@@ -88,6 +104,9 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('can:administer')->group(function (): void {
         Route::get('admin', [AdminController::class, 'show'])->name('admin');
         Route::put('app/admin/settings', [AdminController::class, 'updateSettings'])->name('app.admin.settings');
+        Route::get('app/admin/update', [UpdateController::class, 'show'])->name('app.admin.update.show');
+        Route::post('app/admin/update', [UpdateController::class, 'store'])->middleware('throttle:sensitive')->name('app.admin.update.store');
+        Route::post('app/admin/update/check', [UpdateController::class, 'check'])->middleware('throttle:sensitive')->name('app.admin.update.check');
         Route::patch('app/admin/users/{user}', [AdminController::class, 'updateUser'])->name('app.admin.users.update');
         Route::delete('app/admin/users/{user}', [AdminController::class, 'destroyUser'])->name('app.admin.users.destroy');
     });

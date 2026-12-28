@@ -51,12 +51,8 @@ class Updater
      */
     public function problem(): ?string
     {
-        if (config('uptimer.docker')) {
-            return 'In Docker, update on the host instead: extract the new uptimer.zip over the old files, then run “docker compose up -d --build”.';
-        }
-
-        if (file_exists($this->root.'/.git')) {
-            return 'This copy was installed with Git, so update it with Git. See “Updating” in the README.';
+        if ($instructions = $this->managedElsewhere()) {
+            return $instructions;
         }
 
         if (! extension_loaded('zip')) {
@@ -67,6 +63,22 @@ class Updater
             if (! is_writable($this->root.$folder)) {
                 return "{$this->root}{$folder} is not writable. Run this as the user who owns Uptimer’s files.";
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * How to update an install that Docker or Git looks after, or null for any other.
+     */
+    public function managedElsewhere(): ?string
+    {
+        if (config('uptimer.docker')) {
+            return 'In Docker, update on the host instead: extract the new uptimer.zip over the old files, then run “docker compose up -d --build”.';
+        }
+
+        if (file_exists($this->root.'/.git')) {
+            return 'This copy was installed with Git, so update it with Git. See “Updating” in the README.';
         }
 
         return null;

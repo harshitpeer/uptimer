@@ -42,11 +42,15 @@ class ReleaseFeed
         }
 
         try {
-            $release = $this->latest();
+            $this->refresh();
         } catch (ConnectionException|RequestException|RuntimeException) {
             // A server without internet access is fine. The next hour tries again.
-            return;
         }
+    }
+
+    public function refresh(): void
+    {
+        $release = $this->latest();
 
         // Kept longer than a day so that the notice stays up between checks.
         Cache::put(self::CACHE_KEY, [
@@ -66,7 +70,7 @@ class ReleaseFeed
         return $this->fetch('releases/tags/v'.rawurlencode(ltrim($version, 'v')));
     }
 
-    private function isEnabled(): bool
+    public function isEnabled(): bool
     {
         return config('uptimer.update_check') && $this->repository() !== null;
     }

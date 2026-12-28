@@ -771,6 +771,46 @@ a.app-banner:hover {
   font-size: 12.5px;
 }
 
+.app-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.app-banner__actions .btn {
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.app-banner__actions .icon-btn {
+  width: 32px;
+  height: 32px;
+  margin-left: -4px;
+}
+
+.app-banner.is-updating .app-banner__icon .icon {
+  display: none;
+}
+
+.app-banner.is-updating .app-banner__icon::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.7s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .app-banner--update { flex-wrap: wrap; }
+  .app-banner--update .app-banner__text { flex-basis: calc(100% - 42px); }
+  .app-banner__actions { margin-left: 42px; }
+}
+
 .app-banner--info {
   background: #eef4fc;
   border-color: #d3e2f6;
@@ -3165,6 +3205,41 @@ dialog.modal--sm {
   line-height: 1.45;
   color: var(--text-2);
   max-width: 52ch;
+}
+
+.setting-toggle code { overflow-wrap: anywhere; }
+
+.admin-monitor > div:first-child,
+.group-row > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.group-empty {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.group-row__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.group-row__actions .btn {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+@media (max-width: 560px) {
+  .group-row { flex-wrap: wrap; }
+  .group-row > div:first-child { flex-basis: 100%; }
 }
 
 .danger-zone {

@@ -1,30 +1,24 @@
-<x-layouts.app title="Admin" page="admin" :data="$data" :live="false" :scripts="['settings']">
+<x-layouts.app title="Admin" page="admin" :data="$data" :live="false" :scripts="['settings', 'update']">
         <div class="page-head">
           <div class="page-head__title">
             <div class="page-head__eyebrow">This server · Uptimer {{ config('uptimer.version') }}</div>
             <h1>Admin</h1>
             <p>Decide who can sign up and how much each account can use.</p>
           </div>
+          @if ($canCheckForUpdates)
+            <div class="page-head__tools">
+              <button class="btn btn-outline btn-sm" type="button" id="checkUpdates"><span class="btn-label">Check for updates</span></button>
+            </div>
+          @endif
         </div>
 
-        @if ($update)
-          <a class="app-banner app-banner--update" href="{{ $update->notesUrl }}" target="_blank" rel="noopener">
-            <span class="app-banner__icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
-            <span class="app-banner__text"><strong>Uptimer {{ $update->version }} is available.</strong>
-              @if (config('uptimer.docker'))
-                Extract the new version over the old files, then run <code>docker compose up -d --build</code>.
-              @else
-                To update, run <code>php artisan uptimer:update</code> on your server.
-              @endif
-            </span>
-            <span class="app-banner__cta">What’s new</span>
-          </a>
-        @endif
+        <x-update-notice :update="$update" />
 
         <div class="settings-layout">
           <nav class="settings-nav" id="settingsNav" aria-label="Admin sections">
             <button type="button" data-tab="limits" class="is-active" aria-pressed="true">Limits and access</button>
             <button type="button" data-tab="people" aria-pressed="false">People</button>
+            <button type="button" data-tab="monitors" aria-pressed="false">Monitors</button>
           </nav>
 
           <div class="settings-panels">
@@ -39,6 +33,14 @@
                     <div class="setting-toggle">
                       <div><strong>Open sign-up</strong><p>Let anyone who can reach this server create an account.</p></div>
                       <label class="switch"><input type="checkbox" name="registration_open" @checked($settings['registration_open'])><span class="switch__track"></span><span class="sr-only">Open sign-up</span></label>
+                    </div>
+                    <div class="setting-toggle" id="verifyEmailRow" @if (! $settings['registration_open'] && ! $settings['verify_email']) hidden @endif>
+                      <div><strong>Verify email addresses</strong><p>Members can’t use Uptimer until they open a link sent to their address. This includes members who joined earlier. Their monitors keep running.</p></div>
+                      <label class="switch"><input type="checkbox" name="verify_email" @checked($settings['verify_email'])><span class="switch__track"></span><span class="sr-only">Verify email addresses</span></label>
+                    </div>
+                    <div class="setting-toggle">
+                      <div><strong>Log in with Google</strong><p>@if ($google->isEnabled())New people can only join this way while sign-up is open.@else To turn this on, add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.@endif Redirect address for Google: <code>{{ $google->callbackUrl() }}</code></p></div>
+                      <span class="chip">{{ $google->isEnabled() ? 'On' : 'Off' }}</span>
                     </div>
                     <div class="setting-toggle" style="border-bottom:0;padding-bottom:16px">
                       <div><strong>Let members monitor private addresses</strong><p>Such as 192.168.x.x or localhost. Admins always can. Leave this off if you don’t know everyone who signs up.</p></div>
@@ -106,6 +108,31 @@
                     <div class="panel-foot">
                       @if ($users->previousPageUrl())<a class="btn btn-outline" href="{{ $users->previousPageUrl() }}#people">Previous</a>@endif
                       @if ($users->nextPageUrl())<a class="btn btn-outline" href="{{ $users->nextPageUrl() }}#people">Next</a>@endif
+                    </div>
+                  @endif
+                </div>
+              </div>
+            </section>
+
+            <section class="settings-panel" data-panel="monitors" aria-label="Monitors" hidden>
+              <div class="panel-card">
+                <div class="panel-card__head">
+                  <h2>Monitors</h2>
+                  <p>{{ $monitors->total() }} {{ str('monitor')->plural($monitors->total()) }} across every account on this server, newest first.</p>
+                </div>
+                <div class="panel-card__body">
+                  @forelse ($monitors as $monitor)
+                    <div class="setting-toggle admin-monitor">
+                      <div><strong>{{ $monitor->name }}</strong><p>{{ $monitor->url }}</p><p>{{ $monitor->workspace->users->map(fn ($owner) => "{$owner->name} ({$owner->email})")->join(', ') }} · {{ $monitor->workspace->name }}</p></div>
+                      <span data-status="{{ $monitor->displayStatus() }}"></span>
+                    </div>
+                  @empty
+                    <p class="group-empty">Nobody has added a monitor yet.</p>
+                  @endforelse
+                  @if ($monitors->hasPages())
+                    <div class="panel-foot">
+                      @if ($monitors->previousPageUrl())<a class="btn btn-outline" href="{{ $monitors->previousPageUrl() }}#monitors">Previous</a>@endif
+                      @if ($monitors->nextPageUrl())<a class="btn btn-outline" href="{{ $monitors->nextPageUrl() }}#monitors">Next</a>@endif
                     </div>
                   @endif
                 </div>

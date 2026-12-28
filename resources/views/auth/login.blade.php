@@ -14,6 +14,8 @@
         </div>
         @endif
 
+        <x-google-login :creates-accounts="$registrationOpen" />
+
         <form class="auth__form" method="POST" action="{{ route('login') }}" novalidate>
           @csrf
           <div @class(['field', 'has-error' => $errors->has('email')])>

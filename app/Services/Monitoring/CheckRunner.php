@@ -69,6 +69,14 @@ class CheckRunner
         return Cache::get(self::HEARTBEAT_KEY);
     }
 
+    /**
+     * Whether cron has been doing its work lately.
+     */
+    public static function isScheduled(): bool
+    {
+        return self::lastRunAt() > now()->timestamp - 600;
+    }
+
     private function claim(Monitor $monitor): bool
     {
         $next = now()->timestamp + max($monitor->interval, $this->settings->minInterval());

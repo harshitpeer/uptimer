@@ -122,7 +122,8 @@
       var dataMax = 0;
       valid.forEach(function (p) { if (p.ms > dataMax) dataMax = p.ms; });
       var scaleInput = dataMax;
-      if (threshold && threshold.value) scaleInput = Math.max(scaleInput, threshold.value);
+      /* a threshold far above the data would flatten the line, so leave it off until responses get near it */
+      if (threshold && threshold.value && dataMax * 3 >= threshold.value) scaleInput = Math.max(scaleInput, threshold.value);
       var scale = niceScale(scaleInput);
       var top = scale.max;
 

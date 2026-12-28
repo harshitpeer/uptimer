@@ -40,6 +40,8 @@
   });
   window.addEventListener('hashchange', function () { activate(location.hash.slice(1), false); });
 
+  UT.$$('[data-status]').forEach(function (el) { el.innerHTML = UT.statusPill(el.getAttribute('data-status')); });
+
   /* ---------- Timezones: the server fills in the saved one, we add the rest ---------- */
   var zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [];
   UT.$$('select[data-timezones]').forEach(function (select) {
@@ -63,6 +65,11 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       UT.busy(form.querySelector('[type="submit"]'), UT.api('PUT', form.getAttribute('data-save'), values(form)).then(function () { return DB.refresh(); })).then(function () {
+        if (form.hasAttribute('data-reload')) {
+          UT.flash.set(form.getAttribute('data-saved'));
+          window.location.reload();
+          return;
+        }
         UT.toast(form.getAttribute('data-saved'));
         if (form.hasAttribute('data-clear')) form.reset();
         UT.shell.refreshChrome(crumbs());
@@ -104,11 +111,17 @@
     });
   });
 
+  /* ---------- Email verification only matters with open sign-up. Stays visible while it is on. ---------- */
+  var verifyRow = UT.$('#verifyEmailRow');
+  if (verifyRow) UT.$('[name="registration_open"]').addEventListener('change', function (e) {
+    verifyRow.hidden = !e.target.checked && !UT.$('[name="verify_email"]').checked;
+  });
+
   if (page === 'settings') {
     /* ---------- Profile ---------- */
     var email = UT.$('#setEmail');
     var toggleConfirm = function () {
-      UT.$('#emailConfirm').hidden = email.value.trim().toLowerCase() === DB.getUser().email;
+      if (UT.$('#emailConfirm')) UT.$('#emailConfirm').hidden = email.value.trim().toLowerCase() === DB.getUser().email;
     };
     email.addEventListener('input', toggleConfirm);
 
@@ -117,7 +130,7 @@
       UT.$('#profileAvatar').textContent = UT.initials(u.name);
       UT.$('#profileDisplayName').textContent = u.name;
       UT.$('#profileDisplayEmail').textContent = u.email;
-      UT.$('#setCurrentPassword').value = '';
+      if (UT.$('#setCurrentPassword')) UT.$('#setCurrentPassword').value = '';
       toggleConfirm();
     };
 
@@ -132,6 +145,81 @@
       UT.$('#usageInterval').textContent = DB.getLimits().minIntervalSec + ' seconds';
       UT.$('#usageHistory').textContent = DB.getLimits().historyDays + ' days';
     };
+
+    /* ---------- Groups ---------- */
+    var groupAction = null;
+
+    var countLabel = function (n) { return n === 1 ? '1 monitor' : n + ' monitors'; };
+    var monitorsIn = function (group) { return DB.getMonitors().filter(function (m) { return m.group === group; }).length; };
+
+    var renderGroups = function () {
+      var groups = DB.getGroups().slice().sort(function (a, b) { return a.localeCompare(b); });
+      if (!groups.length) {
+        UT.$('#groupList').innerHTML = '<p class="group-empty">No groups yet. Your status page shows all monitors in one list.</p>';
+        return;
+      }
+      UT.$('#groupList').innerHTML = groups.map(function (g) {
+        var count = monitorsIn(g);
+        var button = function (action, label, cls) {
+          return '<button class="btn ' + cls + ' btn-sm" type="button" data-group-action="' + action + '" data-group="' + esc(g) + '" aria-label="' + label + ' ' + esc(g) + '">' + label + '</button>';
+        };
+        return '<div class="setting-toggle group-row"><div><strong>' + esc(g) + '</strong><p>' + (count ? countLabel(count) : 'No monitors') + '</p></div>' +
+          '<div class="group-row__actions">' + button('rename', 'Rename', 'btn-outline') +
+            (count && groups.length > 1 ? button('merge', 'Merge', 'btn-outline') : '') +
+            button('delete', 'Delete', 'btn-danger-ghost') +
+          '</div></div>';
+      }).join('');
+    };
+
+    UT.$('#groupList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-group-action]');
+      if (!btn) return;
+      var group = btn.getAttribute('data-group');
+      var count = monitorsIn(group);
+      groupAction = { type: btn.getAttribute('data-group-action'), group: group, needsTarget: count > 0 };
+      var isRename = groupAction.type === 'rename';
+      var isMerge = groupAction.type === 'merge';
+
+      UT.$('#groupTitle').textContent = (isRename ? 'Rename ' : isMerge ? 'Merge ' : 'Delete ') + group;
+      UT.$('#groupHelp').textContent = isRename ? 'Your status page shows the new name right away.'
+        : isMerge ? 'Its monitors join another group, and ' + group + ' is removed.'
+        : count ? 'Its monitors are kept.' : 'No monitors are in this group.';
+      UT.$('#groupNameField').hidden = !isRename;
+      UT.$('#groupName').value = group;
+      UT.$('#groupName').removeAttribute('aria-invalid');
+      UT.$('#groupTargetField').hidden = isRename || !count;
+      UT.$('#groupTargetLabel').textContent = isMerge ? 'Merge into' : 'Move ' + countLabel(count) + ' to';
+      UT.$('#groupTarget').innerHTML = (isMerge ? '' : '<option value="">No group</option>') + DB.getGroups().filter(function (g) { return g !== group; }).map(function (g) {
+        return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+      }).join('');
+      UT.$('#groupError').hidden = true;
+      UT.$('#groupSubmit').className = 'btn ' + (groupAction.type === 'delete' ? 'btn-danger' : 'btn-dark');
+      UT.$('#groupSubmit .btn-label').textContent = isRename ? 'Rename group' : isMerge ? 'Merge groups' : 'Delete group';
+      UT.$('#groupDialog').showModal();
+      if (isRename) UT.$('#groupName').select();
+    });
+
+    UT.$('#groupForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var action = groupAction;
+      var name = UT.$('#groupName').value.trim();
+      var target = action.needsTarget ? UT.$('#groupTarget').value || null : null;
+      var request = action.type === 'rename'
+        ? UT.api('PUT', 'app/settings/groups', { group: action.group, name: name })
+        : UT.api('DELETE', 'app/settings/groups', { group: action.group, move_to: target });
+
+      UT.busy(UT.$('#groupSubmit'), request.then(function () { return DB.refresh(); })).then(function () {
+        UT.$('#groupDialog').close();
+        UT.toast(action.type === 'rename' ? action.group + ' is now called ' + name + '.'
+          : action.type === 'merge' ? action.group + ' merged into ' + target + '.'
+          : action.group + ' deleted.' + (target ? ' Its monitors are now in ' + target + '.' : action.needsTarget ? ' Its monitors are kept, without a group.' : ''));
+      }).catch(function (err) {
+        var error = UT.$('#groupError');
+        error.innerHTML = UT.icon('alertCircle');
+        error.appendChild(document.createTextNode(' ' + err.message));
+        error.hidden = false;
+      });
+    });
 
     /* ---------- API key: only leaves the server when asked for ---------- */
     var keyInput = UT.$('#apiKeyInput');
@@ -200,15 +288,28 @@
     UT.$('#deleteForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var form = e.target;
-      UT.busy(form.querySelector('button'), UT.api('DELETE', 'app/settings/account', values(form))).then(function () {
-        window.location.href = UT.url('login');
-      }).catch(UT.showError);
+      var remove = function () {
+        UT.busy(form.querySelector('button'), UT.api('DELETE', 'app/settings/account', values(form))).then(function () {
+          window.location.href = UT.url('login');
+        }).catch(UT.showError);
+      };
+      if (form.elements.current_password) return remove();
+      // Nobody has to type a password here, so ask first.
+      UT.shell.confirm({
+        title: 'Delete your account?',
+        text: 'Your account, workspaces, monitors and history are removed for good.',
+        confirmLabel: 'Delete my account',
+        danger: true,
+        onConfirm: remove
+      });
     });
 
     document.addEventListener('uptimer:saved', renderProfile);
     document.addEventListener('uptimer:monitors-changed', renderUsage);
+    document.addEventListener('uptimer:monitors-changed', renderGroups);
     renderProfile();
     renderUsage();
+    renderGroups();
     renderKey();
   }
 

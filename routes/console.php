@@ -9,6 +9,7 @@ use App\Services\Monitoring\CheckRunner;
 use App\Services\MonitorService;
 use App\Services\Updates\ReleaseFeed;
 use App\Services\Updates\Updater;
+use App\Services\Updates\UpdateRequest;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -41,3 +42,10 @@ Schedule::call(fn () => Artisan::call('queue:work', [
     '--sleep' => 0,
     '--timeout' => 60,
 ]))->everyTenSeconds()->name('work-queue');
+
+// Stays last: once the files are replaced, nothing else may run in this process.
+Schedule::call(function (): void {
+    if (app(UpdateRequest::class)->run()) {
+        exit;
+    }
+})->everyMinute()->name('requested-update');

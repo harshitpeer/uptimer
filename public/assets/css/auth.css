@@ -121,6 +121,14 @@
   height: 14px;
 }
 
+.auth__oauth-note {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-2);
+}
+
 .auth__divider {
   display: flex;
   align-items: center;
@@ -223,7 +231,21 @@
   color: var(--text-2);
 }
 
-.auth__switch a {
+.auth__more {
+  margin-top: 20px;
+  font-size: 14px;
+}
+
+.auth__more summary {
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+}
+
+.auth__more .auth__form { margin-top: 16px; }
+
+.auth__switch a,
+.auth__switch button {
   color: var(--text);
   font-weight: 600;
 }

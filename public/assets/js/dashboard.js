@@ -264,33 +264,40 @@
   }
 
   /* ---------- Monitors list ---------- */
+  /* Names are trimmed, so no group can have this one. */
+  var NO_GROUP = ' none';
+
+  function isInGroup(m) { return !state.group || (m.group || NO_GROUP) === state.group; }
+
   function getFilteredMonitors(monitors) {
     var q = state.query.trim().toLowerCase();
     return monitors.filter(function (m) {
       if (state.filter !== 'all' && m.status !== state.filter) return false;
-      if (state.group && m.group !== state.group) return false;
+      if (!isInGroup(m)) return false;
       if (!q) return true;
-      return (m.name + ' ' + m.host + ' ' + m.url + ' ' + m.group).toLowerCase().indexOf(q) !== -1;
+      return (m.name + ' ' + m.host + ' ' + m.url + ' ' + (m.group || '')).toLowerCase().indexOf(q) !== -1;
     });
   }
 
-  /* Only worth showing once there is more than one group to choose from. */
+  /* Only worth showing once there is more than one choice. */
   function renderGroupFilter(monitors) {
     var select = UT.$('#groupFilter');
     var groups = monitors.map(function (m) { return m.group; })
-      .filter(function (g, i, all) { return all.indexOf(g) === i; })
+      .filter(function (g, i, all) { return g && all.indexOf(g) === i; })
       .sort(function (a, b) { return a.localeCompare(b); });
-    if (groups.indexOf(state.group) === -1) state.group = '';
+    var options = groups.map(function (g) { return [g, g]; });
+    if (monitors.some(function (m) { return !m.group; })) options.push([NO_GROUP, 'No group']);
+    if (!options.some(function (o) { return o[0] === state.group; })) state.group = '';
 
-    var html = '<option value="">All groups</option>' + groups.map(function (g) {
-      return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
-    }).join('');
-    if (select.getAttribute('data-groups') !== groups.join('\n')) {
-      select.innerHTML = html;
-      select.setAttribute('data-groups', groups.join('\n'));
+    var signature = JSON.stringify(options);
+    if (select.getAttribute('data-options') !== signature) {
+      select.innerHTML = [['', 'All groups']].concat(options).map(function (o) {
+        return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>';
+      }).join('');
+      select.setAttribute('data-options', signature);
     }
     select.value = state.group;
-    select.hidden = groups.length < 2;
+    select.hidden = options.length < 2;
   }
 
   function rowHTML(m, R) {
@@ -332,7 +339,7 @@
     var R = UT.RANGES[state.range];
     renderGroupFilter(monitors);
     var filtered = getFilteredMonitors(monitors);
-    var inGroup = monitors.filter(function (m) { return !state.group || m.group === state.group; });
+    var inGroup = monitors.filter(isInGroup);
     var listEl = UT.$('#monitorList');
 
     /* counts */

@@ -5,6 +5,8 @@
           <p class="auth__sub">Uptimer is free and open source. Your account lives on this server only.</p>
         </div>
 
+        <x-google-login creates-accounts />
+
         <form class="auth__form" method="POST" action="{{ route('register') }}" novalidate>
           @csrf
           <input type="hidden" name="timezone" id="timezone">

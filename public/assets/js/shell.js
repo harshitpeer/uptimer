@@ -10,7 +10,10 @@
   if (!UT || !UT.DB) return;
 
   var esc = UT.esc;
-  var instance = { page: 'overview', crumbs: [], editingId: null, pickedGroup: null, palette: null, confirmCb: null, pausing: null, bound: false };
+  var instance = { page: 'overview', crumbs: [], editingId: null, pickedGroup: '', palette: null, confirmCb: null, pausing: null, bound: false };
+
+  /* Names are trimmed, so no group can have this one. */
+  var NEW_GROUP = ' new';
 
   function monitorNav() {
     return [
@@ -221,9 +224,9 @@
                 '<select class="select" id="mfGroup" name="group" aria-describedby="mfGroupHint"></select>' +
                 '<div class="input-wrap input-wrap--action input-wrap--plain" id="mfNewGroupWrap" hidden>' +
                   '<input class="input" id="mfNewGroup" type="text" placeholder="e.g. Payments" maxlength="40" autocomplete="off" aria-label="New group name" aria-describedby="mfGroupHint">' +
-                  '<button class="input-action" type="button" id="mfNewGroupCancel" aria-label="Choose an existing group" title="Choose an existing group">' + UT.icon('x') + '</button>' +
+                  '<button class="input-action" type="button" id="mfNewGroupCancel" aria-label="Back to the list of groups" title="Back to the list of groups">' + UT.icon('x') + '</button>' +
                 '</div>' +
-                '<p class="field__hint" id="mfGroupHint">Monitors in a group are listed together on your status page.</p>' +
+                '<p class="field__hint" id="mfGroupHint">Optional. Monitors in a group are listed together on your status page.</p>' +
               '</div>' +
               '<div class="field"><label for="mfInterval">Check interval</label><select class="select" id="mfInterval" name="interval">' + intervalOpts + '</select></div>' +
             '</div>' +
@@ -335,7 +338,7 @@
     };
 
     groupEl.addEventListener('change', function () {
-      if (groupEl.value === '') {
+      if (groupEl.value === NEW_GROUP) {
         showNewGroup(true);
         newGroupEl.focus();
       } else {
@@ -375,9 +378,9 @@
         messages.push('Enter a valid URL, like https://example.com/health.');
         firstBad = firstBad || urlEl;
       }
-      if (!group) {
+      if (addsGroup && !group) {
         newGroupEl.setAttribute('aria-invalid', 'true');
-        messages.push('Name the new group, or choose an existing one.');
+        messages.push('Name the new group, or choose one from the list.');
         firstBad = firstBad || newGroupEl;
       }
       if (messages.length) {
@@ -390,7 +393,7 @@
 
       var threshold = parseInt(UT.$('#mfThreshold').value, 10);
       var payload = {
-        name: name, url: url, group: group, interval: interval, channels: channels,
+        name: name, url: url, group: group || null, interval: interval, channels: channels,
         threshold_ms: isNaN(threshold) ? null : threshold, is_public: UT.$('#mfPublic').checked
       };
       var id = instance.editingId;
@@ -493,9 +496,9 @@
     UT.$('#mfUrl').value = monitor ? monitor.url : '';
 
     var groups = DB().getGroups();
-    UT.$('#mfGroup').innerHTML = groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
-      '<hr><option value="">+ New group…</option>';
-    instance.pickedGroup = monitor ? monitor.group : groups[0];
+    UT.$('#mfGroup').innerHTML = '<option value="">No group</option>' + groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
+      '<hr><option value="' + NEW_GROUP + '">+ New group…</option>';
+    instance.pickedGroup = (monitor && monitor.group) || '';
     showNewGroup(false);
     UT.$('#mfThreshold').value = monitor && monitor.thresholdMs ? monitor.thresholdMs : '';
     UT.$('#mfThreshold').placeholder = String(ws.thresholdMs);
@@ -658,7 +661,7 @@
       items.push({
         group: 'Monitors', kind: 'monitor', label: m.name, sub: m.host,
         href: UT.url('monitors/') + encodeURIComponent(m.id), tile: m.tile, hue: m.hue, status: m.status,
-        keywords: (m.name + ' ' + m.host + ' ' + m.group).toLowerCase()
+        keywords: (m.name + ' ' + m.host + ' ' + (m.group || '')).toLowerCase()
       });
     });
     [

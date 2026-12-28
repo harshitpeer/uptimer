@@ -107,6 +107,18 @@ it('opens a degraded incident after two slow checks', function () {
         ->and($this->monitor->incidents()->sole()->impact)->toBe(Impact::Degraded);
 });
 
+it('treats responses over three seconds as slow unless the monitor has its own limit', function () {
+    recordChecks($this->monitor, CheckResult::passed(3000), 2);
+    expect($this->monitor->status)->toBe(MonitorStatus::Up);
+
+    recordChecks($this->monitor, CheckResult::passed(3001), 2);
+    expect($this->monitor->status)->toBe(MonitorStatus::Degraded);
+
+    $strict = Monitor::factory()->up()->for($this->workspace)->create(['threshold_ms' => 500]);
+    recordChecks($strict, CheckResult::passed(501), 2);
+    expect($strict->status)->toBe(MonitorStatus::Degraded);
+});
+
 it('announces recovery at once and resolves ten minutes later', function () {
     recordChecks($this->monitor, CheckResult::failed('Timed out'), 3);
     recordChecks($this->monitor, CheckResult::passed(100));

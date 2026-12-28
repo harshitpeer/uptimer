@@ -37,7 +37,7 @@ class MonitorRequest extends FormRequest
         return [
             'name' => [$presence, 'string', 'min:2', 'max:60'],
             'url' => ['bail', $presence, 'string', 'max:2048', $this->isMonitorable()],
-            'group' => ['sometimes', 'string', 'max:40'],
+            'group' => ['sometimes', 'nullable', 'string', 'max:40'],
             'interval' => ['sometimes', 'integer', "min:{$minimum}", 'max:86400'],
             'threshold_ms' => ['sometimes', 'nullable', 'integer', 'between:100,10000'],
             'channels' => ['sometimes', 'array', 'list'],
@@ -65,7 +65,7 @@ class MonitorRequest extends FormRequest
     {
         $values = $this->safe()->except('group');
 
-        if ($this->filled('group')) {
+        if ($this->has('group')) {
             $values['group_name'] = $this->validated('group');
         }
 

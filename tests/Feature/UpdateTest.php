@@ -3,7 +3,9 @@
 use App\Models\User;
 use App\Services\Updates\ReleaseFeed;
 use App\Services\Updates\Updater;
+use App\Services\Updates\UpdateRequest;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -301,4 +303,97 @@ it('keeps an update unfinished and the site closed when the database can’t be 
 
     expect(app(Updater::class)->isPending())->toBeTrue()
         ->and(app()->isDownForMaintenance())->toBeTrue();
+});
+
+it('updates from the browser with the help of cron', function () {
+    Sleep::fake();
+    installOldVersion($this->root);
+    publishRelease($this->folder);
+    $release = app(ReleaseFeed::class)->latest();
+
+    app(UpdateRequest::class)->make($release);
+    expect(app(UpdateRequest::class)->isUnderway())->toBeTrue()
+        ->and(app(UpdateRequest::class)->run())->toBeTrue()
+        ->and(file_get_contents($this->root.'/app/Kept.php'))->toBe('new')
+        ->and(file_get_contents($this->root.'/called.txt'))->toBe('uptimer:update --finish --no-interaction');
+
+    // Cron runs again before the new version has cleared the request.
+    expect(app(UpdateRequest::class)->run())->toBeFalse();
+});
+
+it('says why an update from the browser failed and allows another try', function () {
+    installOldVersion($this->root);
+    publishRelease($this->folder, sha256: str_repeat('0', 64));
+    $updates = app(UpdateRequest::class);
+
+    $updates->make(app(ReleaseFeed::class)->latest());
+
+    expect($updates->run())->toBeFalse()
+        ->and($updates->state()['status'])->toBe('failed')
+        ->and($updates->state()['error'])->toContain('checksum')
+        ->and($updates->isUnderway())->toBeFalse()
+        ->and(file_get_contents($this->root.'/app/Kept.php'))->toBe('old');
+});
+
+it('does nothing in cron when nobody asked for an update', function () {
+    expect(app(UpdateRequest::class)->run())->toBeFalse();
+
+    Http::assertNothingSent();
+});
+
+it('takes one update request at a time from admins', function () {
+    publishRelease($this->folder);
+    app(ReleaseFeed::class)->refresh();
+    Cache::forever('uptimer:last_run', now()->timestamp);
+
+    $this->actingAs(User::factory()->create())->postJson(route('app.admin.update.store'))->assertForbidden();
+    expect(app(UpdateRequest::class)->isUnderway())->toBeFalse();
+
+    $this->actingAs(User::factory()->admin()->create())->postJson(route('app.admin.update.store'))->assertStatus(202);
+    $this->getJson(route('app.admin.update.show'))->assertOk()->assertExactJson(['version' => '1.0.0', 'status' => 'waiting', 'error' => null]);
+    $this->postJson(route('app.admin.update.store'))->assertUnprocessable()->assertJsonPath('message', 'An update is already under way.');
+});
+
+it('refuses an update request that can’t work', function (Closure $arrange, string $message) {
+    publishRelease($this->folder);
+    app(ReleaseFeed::class)->refresh();
+    Cache::forever('uptimer:last_run', now()->timestamp);
+    $arrange($this->root);
+
+    $response = $this->actingAs(User::factory()->admin()->create())->postJson(route('app.admin.update.store'))->assertUnprocessable();
+
+    expect($response->json('message'))->toContain($message)
+        ->and(app(UpdateRequest::class)->isUnderway())->toBeFalse();
+})->with([
+    'latest version' => [fn () => config(['uptimer.version' => '1.1.0']), 'already have the latest'],
+    'Docker' => [fn () => config(['uptimer.docker' => true]), 'docker compose'],
+    'Git' => [fn (string $root) => writeFiles($root, ['.git/HEAD' => '']), 'Git'],
+    'no cron' => [fn () => Cache::forget('uptimer:last_run'), 'Cron'],
+    'no backup' => [function (string $root) {
+        $updater = Mockery::mock(Updater::class, [$root])->makePartial();
+        $updater->shouldReceive('canBackUpDatabase')->andReturnFalse();
+        app()->instance(Updater::class, $updater);
+    }, 'Back up your database first'],
+]);
+
+it('shows the new version on the overview to admins only', function () {
+    publishRelease($this->folder);
+    app(ReleaseFeed::class)->refresh();
+
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->assertDontSee('is available');
+    $this->actingAs(User::factory()->admin()->create())->get(route('dashboard'))->assertOk()->assertSee('Uptimer 1.1.0 is available')->assertSee('Update now');
+});
+
+it('checks for a new version on request', function () {
+    publishRelease($this->folder);
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->postJson(route('app.admin.update.check'))->assertOk()->assertExactJson(['available' => '1.1.0']);
+});
+
+it('says so when GitHub can’t be reached on request', function () {
+    Http::fake(['api.github.com/*' => Http::failedConnection()]);
+    $this->actingAs(User::factory()->admin()->create());
+
+    $this->postJson(route('app.admin.update.check'))->assertUnprocessable()->assertJsonPath('message', 'Couldn’t get the latest version from GitHub. Try again later.');
 });

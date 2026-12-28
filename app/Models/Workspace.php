@@ -21,6 +21,10 @@ class Workspace extends Model
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory;
 
+    protected $attributes = [
+        'degraded_threshold_ms' => 3000,
+    ];
+
     /**
      * @return BelongsToMany<User, $this>
      */
@@ -82,6 +86,16 @@ class Workspace extends Model
     }
 
     /**
+     * Groups to offer even while no monitor is in them.
+     *
+     * @return list<string>
+     */
+    public function offeredGroups(): array
+    {
+        return $this->group_names ?? [];
+    }
+
+    /**
      * The later steps of the escalation policy. Step one is always the
      * monitor's own channels, straight away.
      *
@@ -113,6 +127,7 @@ class Workspace extends Model
             'weekly_digest' => 'boolean',
             'digest_sent_at' => 'datetime',
             'escalation_policy' => 'array',
+            'group_names' => 'array',
         ];
     }
 }

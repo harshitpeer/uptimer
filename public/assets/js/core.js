@@ -201,7 +201,8 @@
     }).catch(function () {
       throw new Error('Couldn’t reach the server. Check your connection and try again.');
     }).then(function (res) {
-      if (res.status === 401 || res.status === 419) {
+      // Logged out, or the email address needs confirming: the page itself leads to the right place.
+      if (res.status === 401 || res.status === 409 || res.status === 419) {
         window.location.reload();
         return new Promise(function () {});
       }

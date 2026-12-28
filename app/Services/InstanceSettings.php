@@ -18,6 +18,11 @@ class InstanceSettings
         return (bool) $this->all()['registration_open'];
     }
 
+    public function verifyEmail(): bool
+    {
+        return (bool) $this->all()['verify_email'];
+    }
+
     public function workspaceLimit(): int
     {
         return (int) $this->all()['workspace_limit'];
@@ -44,7 +49,7 @@ class InstanceSettings
     }
 
     /**
-     * @return array{registration_open: bool, workspace_limit: int, monitor_limit: int, min_interval: int, history_days: int, allow_private_targets: bool}
+     * @return array{registration_open: bool, verify_email: bool, workspace_limit: int, monitor_limit: int, min_interval: int, history_days: int, allow_private_targets: bool}
      */
     public function all(): array
     {
