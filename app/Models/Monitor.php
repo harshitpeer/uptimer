@@ -129,6 +129,7 @@ class Monitor extends Model
             'threshold_ms' => 'integer',
             'is_public' => 'boolean',
             'is_paused' => 'boolean',
+            'paused_until' => 'datetime',
             'failure_streak' => 'integer',
             'slow_streak' => 'integer',
             'streak_started_at' => 'integer',

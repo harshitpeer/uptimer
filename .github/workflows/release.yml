@@ -13,6 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read the release notes from CHANGELOG.md
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '
+            /^## / { found = ($2 == version); next }
+            found
+          ' CHANGELOG.md > ../notes.md
+          grep -q '[^[:space:]]' ../notes.md || { echo "::error::CHANGELOG.md has nothing under \"## ${GITHUB_REF_NAME#v}\""; exit 1; }
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -26,6 +33,6 @@ jobs:
             --exclude='/.mcp.json' --exclude='/boost.json' --exclude='/AGENTS.md' --exclude='/CLAUDE.md' \
             --exclude='/tests' --exclude='/phpunit.xml' ./ ../build/uptimer/
           cd ../build && zip -qr uptimer.zip uptimer
-      - run: gh release create "$GITHUB_REF_NAME" ../build/uptimer.zip --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" ../build/uptimer.zip --notes-file ../notes.md --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -7,6 +7,7 @@ use App\Jobs\RefreshCertificate;
 use App\Models\Monitor;
 use App\Models\Workspace;
 use App\Services\Monitoring\IncidentManager;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -70,19 +71,27 @@ class MonitorService
         return $monitor;
     }
 
-    public function setPaused(Monitor $monitor, bool $isPaused): Monitor
+    /**
+     * A pause with no end lasts until someone resumes the monitor.
+     */
+    public function setPaused(Monitor $monitor, bool $isPaused, ?CarbonInterface $until = null): Monitor
     {
+        $pausedUntil = $isPaused ? $until?->utc() : null;
+
         if ($monitor->is_paused === $isPaused) {
+            $monitor->forceFill(['paused_until' => $pausedUntil])->save();
+
             return $monitor;
         }
 
-        DB::transaction(function () use ($monitor, $isPaused): void {
+        DB::transaction(function () use ($monitor, $isPaused, $pausedUntil): void {
             if ($isPaused) {
                 $this->incidents->closeForPause($monitor);
             }
 
             $monitor->forceFill([
                 'is_paused' => $isPaused,
+                'paused_until' => $pausedUntil,
                 'status' => MonitorStatus::Pending,
                 'failure_streak' => 0,
                 'slow_streak' => 0,
@@ -92,6 +101,18 @@ class MonitorService
         });
 
         return $monitor;
+    }
+
+    /**
+     * Resume every monitor whose pause has run out.
+     */
+    public function resumeDue(): void
+    {
+        Monitor::query()
+            ->where('is_paused', true)
+            ->where('paused_until', '<=', now())
+            ->lazyById()
+            ->each(fn (Monitor $monitor) => $this->setPaused($monitor, false));
     }
 
     private function refreshCertificate(Monitor $monitor): void

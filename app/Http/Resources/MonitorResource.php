@@ -21,6 +21,7 @@ class MonitorResource extends JsonResource
             'url' => $this->url,
             'group' => $this->group_name,
             'status' => $this->displayStatus(),
+            'paused_until' => $this->paused_until?->toIso8601String(),
             'interval' => $this->interval,
             'threshold_ms' => $this->threshold_ms,
             'channels' => $this->channels,

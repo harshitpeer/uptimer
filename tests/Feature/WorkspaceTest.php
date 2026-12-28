@@ -37,6 +37,48 @@ it('adds, edits, pauses and deletes a monitor', function () {
     expect(Monitor::count())->toBe(0);
 });
 
+it('pauses until a time given in any timezone', function () {
+    $this->travelTo('2026-06-10 12:00:00');
+    $monitor = Monitor::factory()->for($this->user->workspace)->create();
+
+    $this->putJson(route('app.monitors.pause', $monitor), ['paused' => true, 'until' => '2026-06-10T18:30:00+05:30'])
+        ->assertOk()->assertJsonPath('pausedUntil', 1781096400000);
+    expect($monitor->refresh()->paused_until->toDateTimeString())->toBe('2026-06-10 13:00:00');
+
+    $this->putJson(route('app.monitors.pause', $monitor), ['paused' => true])->assertOk();
+    expect($monitor->refresh())->is_paused->toBeTrue()->paused_until->toBeNull();
+});
+
+it('refuses a pause that ends in the past or too far away', function (string $until) {
+    $this->travelTo('2026-06-10 12:00:00');
+    $monitor = Monitor::factory()->for($this->user->workspace)->create();
+
+    $this->putJson(route('app.monitors.pause', $monitor), ['paused' => true, 'until' => $until])->assertJsonValidationErrorFor('until');
+    expect($monitor->refresh()->is_paused)->toBeFalse();
+})->with(['2026-06-10T11:59:00Z', '2027-06-11T12:00:00Z', 'soon-ish']);
+
+it('checks a monitor on request, but not twice in a row', function () {
+    $monitor = Monitor::factory()->up()->for($this->user->workspace)->create(['url' => 'https://example.com/health']);
+    $monitor->forceFill(['next_check_at' => now()->timestamp + 600])->save();
+    Http::fake(['https://example.com/health' => Http::response('', 503)]);
+
+    $this->postJson(route('app.monitors.check', $monitor))->assertOk()->assertJson(['passed' => false, 'error' => 'HTTP 503 response']);
+    $this->postJson(route('app.monitors.check', $monitor))->assertUnprocessable();
+    expect($monitor->checks()->count())->toBe(1);
+
+    $this->travel(10)->seconds();
+    $this->postJson(route('app.monitors.check', $monitor))->assertOk();
+    expect($monitor->checks()->count())->toBe(2);
+});
+
+it('does not check a paused monitor on request', function () {
+    $monitor = Monitor::factory()->for($this->user->workspace)->create();
+    $monitor->forceFill(['is_paused' => true])->save();
+
+    $this->postJson(route('app.monitors.check', $monitor))->assertUnprocessable()->assertJsonPath('message', 'Resume this monitor to check it.');
+    expect($monitor->checks()->count())->toBe(0);
+});
+
 it('stops at the monitor limit', function () {
     app(InstanceSettings::class)->save(['monitor_limit' => 1]);
     Monitor::factory()->for($this->user->workspace)->create();
@@ -52,6 +94,7 @@ it('hides other workspaces’ content', function () {
     $this->get(route('monitors.show', $monitor))->assertNotFound();
     $this->getJson(route('app.monitors.data', $monitor))->assertNotFound();
     $this->patchJson(route('app.monitors.update', $monitor), ['name' => 'Mine now'])->assertNotFound();
+    $this->postJson(route('app.monitors.check', $monitor))->assertNotFound();
     $this->deleteJson(route('app.monitors.destroy', $monitor))->assertNotFound();
     $this->postJson(route('app.incidents.acknowledge', $incident))->assertNotFound();
     $this->getJson(route('app.overview'))->assertOk()->assertJsonCount(0, 'monitors')->assertJsonCount(0, 'incidents');
@@ -101,7 +144,10 @@ it('serves the API to a valid key only', function () {
     $this->getJson('api/v1/monitors')->assertOk()->assertJsonPath('data.0.id', $id);
     $this->getJson("api/v1/monitors/{$id}/metrics?range=7d")->assertOk()->assertJsonPath('data.uptime_percent', null);
     $this->getJson("api/v1/monitors/{$id}/checks")->assertOk();
-    $this->postJson("api/v1/monitors/{$id}/pause")->assertOk();
+    $this->postJson("api/v1/monitors/{$id}/pause")->assertOk()->assertJsonPath('data.paused_until', null);
+    $until = now()->addDay()->startOfSecond()->toIso8601String();
+    $this->postJson("api/v1/monitors/{$id}/pause", ['until' => $until])->assertOk()->assertJsonPath('data.paused_until', $until);
+    $this->postJson("api/v1/monitors/{$id}/resume")->assertOk()->assertJsonPath('data.paused_until', null);
     $this->getJson('api/v1/incidents')->assertOk();
 });
 

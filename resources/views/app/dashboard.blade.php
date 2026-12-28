@@ -59,11 +59,14 @@
               <h2 id="monitorsTitle">Monitors</h2>
               <span class="count-badge" id="monitorCount">0</span>
             </div>
-            <label class="list-search">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span class="sr-only">Search monitors</span>
-              <input type="search" id="monitorSearch" placeholder="Filter by name or URL…" autocomplete="off">
-            </label>
+            <div class="monitors-head__tools">
+              <select class="select list-group" id="groupFilter" aria-label="Filter monitors by group" data-allow-refresh hidden></select>
+              <label class="list-search">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span class="sr-only">Search monitors</span>
+                <input type="search" id="monitorSearch" placeholder="Filter by name or URL…" autocomplete="off">
+              </label>
+            </div>
           </div>
           <div class="filter-row" id="statusFilters" role="group" aria-label="Filter monitors by status"></div>
           <div class="monitor-table-head" aria-hidden="true">

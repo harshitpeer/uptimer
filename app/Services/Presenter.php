@@ -106,6 +106,7 @@ class Presenter
             'group' => $monitor->group_name, 'hue' => $monitor->hue, 'tile' => mb_strtoupper(mb_substr($monitor->name, 0, 1)),
             'interval' => $monitor->interval, 'thresholdMs' => $monitor->threshold_ms, 'channels' => $monitor->channels,
             'isPublic' => $monitor->is_public, 'paused' => $monitor->is_paused, 'status' => $monitor->displayStatus(),
+            'pausedUntil' => $monitor->paused_until?->getTimestampMs(),
             'currentMs' => $monitor->last_response_ms,
             'sslDays' => $monitor->usesTls() ? $monitor->sslDaysLeft() : null,
             'sslExpires' => $monitor->ssl_expires_at?->getTimestampMs(), 'sslIssuer' => $monitor->ssl_issuer,

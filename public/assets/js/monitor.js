@@ -119,12 +119,15 @@
           '<span class="tile tile--lg tile--' + esc(m.hue) + '" aria-hidden="true">' + esc(m.tile) + '</span>' +
           '<h1>' + esc(m.name) + '</h1>' +
           UT.statusPill(m.status) +
+          (m.pausedUntil ? '<span class="monitor-resumes">Resumes ' + esc(UT.fmtUntil(m.pausedUntil)) + '</span>' : '') +
         '</div>' +
         '<a class="monitor-url" href="' + esc(m.url) + '" target="_blank" rel="noopener noreferrer">' + esc(m.url) + UT.icon('external') + '</a>' +
       '</div>' +
       '<div class="monitor-actions">' +
+        (m.paused ? '' : '<button class="btn btn-outline" type="button" data-action="check">' + UT.icon('refresh') + 'Check now</button>') +
         '<button class="btn btn-outline" type="button" data-action="toggle-pause">' + UT.icon(m.paused ? 'play' : 'pause') + (m.paused ? 'Resume monitoring' : 'Pause monitoring') + '</button>' +
         '<button class="btn btn-outline" type="button" data-action="edit">' + UT.icon('edit') + 'Edit monitor</button>' +
+        '<button class="icon-btn icon-btn--bordered" type="button" data-action="duplicate" aria-label="Duplicate ' + esc(m.name) + '" title="Duplicate monitor">' + UT.icon('layers') + '</button>' +
         '<button class="icon-btn icon-btn--bordered" type="button" data-action="delete" aria-label="Delete ' + esc(m.name) + '" title="Delete monitor">' + UT.icon('trash') + '</button>' +
       '</div>' +
     '</div>';
@@ -501,10 +504,17 @@
       var t2 = UT.$('[data-action="toggle-strip"]');
       if (t2) t2.focus();
     } else if (action === 'toggle-pause') {
-      var wasPaused = m.paused;
-      UT.busy(act, DB.setPaused(m.id, !wasPaused)).then(function () {
-        UT.toast(wasPaused ? m.name + ' monitoring resumed.' : m.name + ' monitoring paused.', { type: 'info' });
+      if (!m.paused) {
+        UT.shell.openPauseDialog(m);
+        return;
+      }
+      UT.busy(act, DB.setPaused(m.id, false)).then(function () {
+        UT.toast(m.name + ' monitoring resumed.', { type: 'info' });
       }).catch(UT.showError);
+    } else if (action === 'check') {
+      UT.busy(act, UT.shell.checkNow(m));
+    } else if (action === 'duplicate') {
+      UT.shell.openMonitorDialog(m, true);
     } else if (action === 'acknowledge') {
       UT.busy(act, DB.acknowledge(m.ongoingIncident.id)).then(function () {
         UT.toast('Acknowledged. Reminders and escalations have stopped.');

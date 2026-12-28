@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('monitors/{monitor}', [MonitorController::class, 'data'])->name('monitors.data');
             Route::patch('monitors/{monitor}', [MonitorController::class, 'update'])->name('monitors.update');
             Route::put('monitors/{monitor}/paused', [MonitorController::class, 'pause'])->name('monitors.pause');
+            Route::post('monitors/{monitor}/check', [MonitorController::class, 'check'])->name('monitors.check');
             Route::delete('monitors/{monitor}', [MonitorController::class, 'destroy'])->name('monitors.destroy');
         });
 

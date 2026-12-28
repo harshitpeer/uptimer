@@ -13,6 +13,8 @@ class CheckRunner
 {
     private const HEARTBEAT_KEY = 'uptimer:last_run';
 
+    private const SECONDS_BETWEEN_MANUAL_CHECKS = 10;
+
     public function __construct(
         private HttpProber $prober,
         private CheckRecorder $recorder,
@@ -47,6 +49,19 @@ class CheckRunner
     }
 
     /**
+     * Check one monitor right away. Null if it was checked moments ago, so that
+     * repeated clicks can't turn a short blip into an outage.
+     */
+    public function checkNow(Monitor $monitor): ?CheckResult
+    {
+        if ($monitor->last_checked_at > now()->timestamp - self::SECONDS_BETWEEN_MANUAL_CHECKS || ! $this->claim($monitor)) {
+            return null;
+        }
+
+        return $this->check($monitor->newCollection([$monitor->loadMissing('workspace.users', 'workspace.integrations')]))[$monitor->id];
+    }
+
+    /**
      * When the scheduler last asked for checks. Null if it never has.
      */
     public static function lastRunAt(): ?int
@@ -72,11 +87,12 @@ class CheckRunner
 
     /**
      * @param  Collection<int, Monitor>  $monitors
+     * @return array<int, CheckResult>
      */
-    private function check(Collection $monitors): void
+    private function check(Collection $monitors): array
     {
         if ($monitors->isEmpty()) {
-            return;
+            return [];
         }
 
         $results = $this->prober->probe($monitors);
@@ -90,6 +106,8 @@ class CheckRunner
         }
 
         $this->streamMetrics($monitors, $results);
+
+        return $results;
     }
 
     /**

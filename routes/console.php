@@ -6,6 +6,7 @@ use App\Jobs\RefreshCertificate;
 use App\Jobs\SendWeeklyDigests;
 use App\Models\Monitor;
 use App\Services\Monitoring\CheckRunner;
+use App\Services\MonitorService;
 use App\Services\Updates\ReleaseFeed;
 use App\Services\Updates\Updater;
 use Illuminate\Support\Facades\Artisan;
@@ -31,6 +32,7 @@ Schedule::call(function (): void {
         ->each(fn (Monitor $monitor) => RefreshCertificate::dispatch($monitor));
 })->dailyAt('04:20')->name('refresh-certificates');
 
+Schedule::call(fn () => app(MonitorService::class)->resumeDue())->everyMinute()->name('resume-monitors');
 Schedule::call(fn () => app(CheckRunner::class)->runDue())->everyTenSeconds()->name('run-checks');
 
 Schedule::call(fn () => Artisan::call('queue:work', [

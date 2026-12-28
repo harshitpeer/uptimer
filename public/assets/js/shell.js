@@ -10,7 +10,7 @@
   if (!UT || !UT.DB) return;
 
   var esc = UT.esc;
-  var instance = { page: 'overview', crumbs: [], editingId: null, palette: null, confirmCb: null, bound: false };
+  var instance = { page: 'overview', crumbs: [], editingId: null, pickedGroup: null, palette: null, confirmCb: null, pausing: null, bound: false };
 
   function monitorNav() {
     return [
@@ -217,7 +217,14 @@
               '<input class="input" id="mfUrl" name="url" type="text" inputmode="url" placeholder="https://api.example.com/health" autocomplete="off" spellcheck="false">' +
             '</div>' +
             '<div class="form-row">' +
-              '<div class="field"><label for="mfGroup">Group</label><input class="input" id="mfGroup" name="group" type="text" list="mfGroups" maxlength="40" autocomplete="off"><datalist id="mfGroups"></datalist></div>' +
+              '<div class="field"><label for="mfGroup" id="mfGroupLabel">Group</label>' +
+                '<select class="select" id="mfGroup" name="group" aria-describedby="mfGroupHint"></select>' +
+                '<div class="input-wrap input-wrap--action input-wrap--plain" id="mfNewGroupWrap" hidden>' +
+                  '<input class="input" id="mfNewGroup" type="text" placeholder="e.g. Payments" maxlength="40" autocomplete="off" aria-label="New group name" aria-describedby="mfGroupHint">' +
+                  '<button class="input-action" type="button" id="mfNewGroupCancel" aria-label="Choose an existing group" title="Choose an existing group">' + UT.icon('x') + '</button>' +
+                '</div>' +
+                '<p class="field__hint" id="mfGroupHint">Monitors in a group are listed together on your status page.</p>' +
+              '</div>' +
               '<div class="field"><label for="mfInterval">Check interval</label><select class="select" id="mfInterval" name="interval">' + intervalOpts + '</select></div>' +
             '</div>' +
             '<div class="field">' +
@@ -251,6 +258,18 @@
           '<button class="btn btn-ghost" type="button" data-close-dialog>Cancel</button>' +
           '<button class="btn btn-danger" type="button" id="confirmOk"><span class="btn-label">Delete</span></button>' +
         '</div>' +
+      '</dialog>' +
+
+      /* Pause */
+      '<dialog class="modal modal--sm" id="pauseDialog" aria-labelledby="pauseTitle">' +
+        '<div class="modal__head">' +
+          '<div class="modal__title-row">' +
+            '<span class="modal__icon modal__icon--ink" aria-hidden="true">' + UT.icon('pause') + '</span>' +
+            '<div><h2 class="modal__title" id="pauseTitle">Pause monitoring</h2><p class="modal__sub">No checks or alerts until it resumes.</p></div>' +
+          '</div>' +
+          '<button class="icon-btn" type="button" data-close-dialog aria-label="Close dialog">' + UT.icon('x') + '</button>' +
+        '</div>' +
+        '<div class="modal__body"><div class="pause-options" id="pauseOptions"></div></div>' +
       '</dialog>' +
 
       /* New workspace */
@@ -307,12 +326,40 @@
     nameEl.addEventListener('input', function () { nameEl.removeAttribute('aria-invalid'); errEl.hidden = true; });
     urlEl.addEventListener('input', function () { urlEl.removeAttribute('aria-invalid'); errEl.hidden = true; });
 
+    var groupEl = UT.$('#mfGroup');
+    var newGroupEl = UT.$('#mfNewGroup');
+    var keepExistingGroup = function () {
+      errEl.hidden = true;
+      showNewGroup(false);
+      groupEl.focus();
+    };
+
+    groupEl.addEventListener('change', function () {
+      if (groupEl.value === '') {
+        showNewGroup(true);
+        newGroupEl.focus();
+      } else {
+        instance.pickedGroup = groupEl.value;
+      }
+    });
+    newGroupEl.addEventListener('input', function () { newGroupEl.removeAttribute('aria-invalid'); errEl.hidden = true; });
+    newGroupEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        // Leaves the new name, not the whole dialog.
+        e.preventDefault();
+        e.stopPropagation();
+        keepExistingGroup();
+      }
+    });
+    UT.$('#mfNewGroupCancel').addEventListener('click', keepExistingGroup);
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var name = nameEl.value.trim();
       var rawUrl = urlEl.value.trim();
       var url = UT.normalizeUrl(rawUrl);
-      var group = UT.$('#mfGroup').value.trim();
+      var addsGroup = !UT.$('#mfNewGroupWrap').hidden;
+      var group = addsGroup ? matchGroup(newGroupEl.value.trim()) : groupEl.value;
       var interval = parseInt(UT.$('#mfInterval').value, 10) || 60;
       var channels = UT.$$('#mfChannels input[name="channels"]:checked').map(function (i) { return i.value; });
 
@@ -328,6 +375,11 @@
         messages.push('Enter a valid URL, like https://example.com/health.');
         firstBad = firstBad || urlEl;
       }
+      if (!group) {
+        newGroupEl.setAttribute('aria-invalid', 'true');
+        messages.push('Name the new group, or choose an existing one.');
+        firstBad = firstBad || newGroupEl;
+      }
       if (messages.length) {
         errEl.innerHTML = UT.icon('alertCircle');
         errEl.appendChild(document.createTextNode(' ' + messages[0]));
@@ -338,7 +390,7 @@
 
       var threshold = parseInt(UT.$('#mfThreshold').value, 10);
       var payload = {
-        name: name, url: url, group: group || DB().getGroups()[0], interval: interval, channels: channels,
+        name: name, url: url, group: group, interval: interval, channels: channels,
         threshold_ms: isNaN(threshold) ? null : threshold, is_public: UT.$('#mfPublic').checked
       };
       var id = instance.editingId;
@@ -384,6 +436,18 @@
     });
     UT.$('#confirmDialog').addEventListener('close', function () { instance.confirmCb = null; });
 
+    /* Pause dialog */
+    UT.$('#pauseOptions').addEventListener('click', function (e) {
+      var option = e.target.closest('[data-until]');
+      if (!option) return;
+      var monitor = instance.pausing;
+      var until = Number(option.getAttribute('data-until')) || null;
+      UT.busy(option, DB().setPaused(monitor.id, true, until)).then(function () {
+        UT.$('#pauseDialog').close();
+        UT.toast(monitor.name + (until ? ' paused until ' + UT.fmtUntil(until) + '.' : ' monitoring paused.'), { type: 'info' });
+      }).catch(UT.showError);
+    });
+
     /* Command palette */
     bindPalette();
   }
@@ -391,29 +455,48 @@
   /* ======================================================================
      Monitor dialog
      ====================================================================== */
-  function openMonitorDialog(monitor) {
+  /* Swaps the group list for a text box, and back to the last group picked. */
+  function showNewGroup(on) {
+    UT.$('#mfGroup').hidden = on;
+    UT.$('#mfNewGroupWrap').hidden = !on;
+    UT.$('#mfGroupLabel').htmlFor = on ? 'mfNewGroup' : 'mfGroup';
+    UT.$('#mfNewGroup').value = '';
+    UT.$('#mfNewGroup').removeAttribute('aria-invalid');
+    if (!on) UT.$('#mfGroup').value = instance.pickedGroup;
+  }
+
+  /* Reuses a group that differs only by case, so "core api" joins "Core API". */
+  function matchGroup(name) {
+    return DB().getGroups().find(function (g) { return g.toLowerCase() === name.toLowerCase(); }) || name;
+  }
+
+  /* A copy starts from an existing monitor's settings but is saved as a new one. */
+  function openMonitorDialog(monitor, isCopy) {
     ensureOverlays();
     var dlg = UT.$('#monitorDialog');
     var form = UT.$('#monitorForm');
     var errEl = UT.$('#monitorFormError');
     var ws = DB().getWorkspace();
-    instance.editingId = monitor ? monitor.id : null;
+    var isEdit = !!monitor && !isCopy;
+    instance.editingId = isEdit ? monitor.id : null;
 
     form.reset();
     errEl.hidden = true;
     UT.$('#mfName').removeAttribute('aria-invalid');
     UT.$('#mfUrl').removeAttribute('aria-invalid');
 
-    UT.$('#monitorDialogTitle').textContent = monitor ? 'Edit monitor' : 'Add a monitor';
-    UT.$('#monitorDialogSub').textContent = monitor ? 'Changes apply from the next check. Your history stays intact.' : 'Uptimer starts checking as soon as you save.';
-    UT.$('#monitorSubmit .btn-label').textContent = monitor ? 'Save changes' : 'Create monitor';
+    UT.$('#monitorDialogTitle').textContent = isEdit ? 'Edit monitor' : isCopy ? 'Duplicate monitor' : 'Add a monitor';
+    UT.$('#monitorDialogSub').textContent = isEdit ? 'Changes apply from the next check. Your history stays intact.' : isCopy ? 'Starts with the settings of ' + monitor.name + '. Change what’s different.' : 'Uptimer starts checking as soon as you save.';
+    UT.$('#monitorSubmit .btn-label').textContent = isEdit ? 'Save changes' : 'Create monitor';
 
-    UT.$('#mfName').value = monitor ? monitor.name : '';
+    UT.$('#mfName').value = !monitor ? '' : isCopy ? monitor.name.slice(0, 55) + ' copy' : monitor.name;
     UT.$('#mfUrl').value = monitor ? monitor.url : '';
 
     var groups = DB().getGroups();
-    UT.$('#mfGroups').innerHTML = groups.map(function (g) { return '<option value="' + esc(g) + '"></option>'; }).join('');
-    UT.$('#mfGroup').value = monitor ? monitor.group : groups[0];
+    UT.$('#mfGroup').innerHTML = groups.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('') +
+      '<hr><option value="">+ New group…</option>';
+    instance.pickedGroup = monitor ? monitor.group : groups[0];
+    showNewGroup(false);
     UT.$('#mfThreshold').value = monitor && monitor.thresholdMs ? monitor.thresholdMs : '';
     UT.$('#mfThreshold').placeholder = String(ws.thresholdMs);
     UT.$('#mfPublic').checked = monitor ? monitor.isPublic : true;
@@ -435,7 +518,42 @@
 
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
-    setTimeout(function () { UT.$('#mfName').focus(); }, 50);
+    setTimeout(function () {
+      UT.$('#mfName').focus();
+      if (isCopy) UT.$('#mfName').select();
+    }, 50);
+  }
+
+  /* ======================================================================
+     Pausing and checking, shared by the overview and the monitor page
+     ====================================================================== */
+  function openPauseDialog(monitor) {
+    ensureOverlays();
+    instance.pausing = monitor;
+    UT.$('#pauseTitle').textContent = 'Pause ' + monitor.name;
+
+    var hour = 3600000;
+    var tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0, 0, 0);
+    var options = [
+      ['For 1 hour', Date.now() + hour],
+      ['For 4 hours', Date.now() + 4 * hour],
+      ['Until tomorrow morning', tomorrow.getTime()],
+      ['Until I resume it', null]
+    ];
+    UT.$('#pauseOptions').innerHTML = options.map(function (o) {
+      return '<button class="pause-option" type="button" data-until="' + (o[1] || '') + '"><strong>' + o[0] + '</strong>' +
+        '<span>' + (o[1] ? 'Resumes ' + esc(UT.fmtUntil(o[1])) : 'No end time') + '</span></button>';
+    }).join('');
+    UT.$('#pauseDialog').showModal();
+  }
+
+  function checkNow(monitor) {
+    return DB().checkNow(monitor.id).then(function (result) {
+      if (result.passed) UT.toast(monitor.name + ' responded in ' + UT.fmtMs(result.ms) + '.', { type: 'success' });
+      else UT.toast(monitor.name + ' failed the check: ' + result.error + '.', { type: 'error' });
+    }).catch(UT.showError);
   }
 
   function openWorkspaceDialog() {
@@ -813,6 +931,8 @@
   UT.shell = {
     init: init,
     openMonitorDialog: openMonitorDialog,
+    openPauseDialog: openPauseDialog,
+    checkNow: checkNow,
     confirm: confirmDialog,
     refreshChrome: refreshChrome,
     refreshCounts: updateCounts,

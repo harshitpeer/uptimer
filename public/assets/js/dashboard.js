@@ -18,6 +18,7 @@
   var state = {
     range: DB.getRange(),
     filter: 'all',
+    group: '',
     query: '',
     openMenu: null,
     respView: 'chart'
@@ -267,9 +268,29 @@
     var q = state.query.trim().toLowerCase();
     return monitors.filter(function (m) {
       if (state.filter !== 'all' && m.status !== state.filter) return false;
+      if (state.group && m.group !== state.group) return false;
       if (!q) return true;
       return (m.name + ' ' + m.host + ' ' + m.url + ' ' + m.group).toLowerCase().indexOf(q) !== -1;
     });
+  }
+
+  /* Only worth showing once there is more than one group to choose from. */
+  function renderGroupFilter(monitors) {
+    var select = UT.$('#groupFilter');
+    var groups = monitors.map(function (m) { return m.group; })
+      .filter(function (g, i, all) { return all.indexOf(g) === i; })
+      .sort(function (a, b) { return a.localeCompare(b); });
+    if (groups.indexOf(state.group) === -1) state.group = '';
+
+    var html = '<option value="">All groups</option>' + groups.map(function (g) {
+      return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+    }).join('');
+    if (select.getAttribute('data-groups') !== groups.join('\n')) {
+      select.innerHTML = html;
+      select.setAttribute('data-groups', groups.join('\n'));
+    }
+    select.value = state.group;
+    select.hidden = groups.length < 2;
   }
 
   function rowHTML(m, R) {
@@ -282,7 +303,7 @@
         '<span class="tile tile--' + esc(m.hue) + '" aria-hidden="true">' + esc(m.tile) + '</span>' +
         '<span class="mr-name"><strong>' + esc(m.name) + '</strong><small>' + esc(m.host) + '</small></span>' +
       '</a>' +
-      '<div class="mr-status">' + UT.statusPill(m.status) + '</div>' +
+      '<div class="mr-status">' + UT.statusPill(m.status) + (m.pausedUntil ? '<small>Until ' + esc(UT.fmtUntil(m.pausedUntil)) + '</small>' : '') + '</div>' +
       '<div class="mr-uptime">' +
         '<span class="mr-pct">' + esc(UT.fmtUptime(up)) + '</span>' +
         '<div class="mr-strip" data-strip-for="' + idAttr + '"></div>' +
@@ -296,8 +317,10 @@
   function menuHTML(m) {
     return '<div class="row-menu" role="menu" data-menu-for="' + esc(m.id) + '">' +
       '<a role="menuitem" href="' + UT.url('monitors/') + encodeURIComponent(m.id) + '">' + UT.icon('external') + 'View details</a>' +
-      '<button role="menuitem" type="button" data-action="toggle-pause">' + UT.icon(m.paused ? 'play' : 'pause') + (m.paused ? 'Resume monitoring' : 'Pause monitoring') + '</button>' +
+      '<button role="menuitem" type="button" data-action="toggle-pause">' + UT.icon(m.paused ? 'play' : 'pause') + (m.paused ? 'Resume monitoring' : 'Pause monitoring…') + '</button>' +
+      (m.paused ? '' : '<button role="menuitem" type="button" data-action="check">' + UT.icon('refresh') + 'Check now</button>') +
       '<button role="menuitem" type="button" data-action="edit">' + UT.icon('edit') + 'Edit monitor</button>' +
+      '<button role="menuitem" type="button" data-action="duplicate">' + UT.icon('layers') + 'Duplicate</button>' +
       '<button role="menuitem" type="button" data-action="copy">' + UT.icon('copy') + 'Copy URL</button>' +
       '<div class="row-menu__divider"></div>' +
       '<button role="menuitem" type="button" class="is-danger" data-action="delete">' + UT.icon('trash') + 'Delete monitor</button>' +
@@ -307,12 +330,14 @@
   function renderMonitors() {
     var monitors = DB.getMonitors();
     var R = UT.RANGES[state.range];
+    renderGroupFilter(monitors);
     var filtered = getFilteredMonitors(monitors);
+    var inGroup = monitors.filter(function (m) { return !state.group || m.group === state.group; });
     var listEl = UT.$('#monitorList');
 
     /* counts */
-    var counts = { all: monitors.length, up: 0, degraded: 0, down: 0, paused: 0 };
-    monitors.forEach(function (m) { counts[m.status] = (counts[m.status] || 0) + 1; });
+    var counts = { all: inGroup.length, up: 0, degraded: 0, down: 0, paused: 0 };
+    inGroup.forEach(function (m) { counts[m.status] = (counts[m.status] || 0) + 1; });
     var filters = [['all', 'All'], ['up', 'Up'], ['degraded', 'Degraded'], ['down', 'Down'], ['paused', 'Paused']];
     if (counts.pending) filters.push(['pending', 'Checking']);
     UT.$('#statusFilters').innerHTML = filters.map(function (f) {
@@ -459,6 +484,12 @@
     renderMonitors();
   });
 
+  UT.$('#groupFilter').addEventListener('change', function (e) {
+    state.group = e.target.value;
+    state.openMenu = null;
+    renderMonitors();
+  });
+
   UT.$('#respToggle').addEventListener('click', function () {
     state.respView = state.respView === 'table' ? 'chart' : 'table';
     renderChart();
@@ -468,6 +499,7 @@
     var clear = e.target.closest('#clearFilters');
     if (clear) {
       state.filter = 'all';
+      state.group = '';
       state.query = '';
       UT.$('#monitorSearch').value = '';
       renderMonitors();
@@ -497,9 +529,22 @@
     if (action === 'toggle-pause') {
       state.openMenu = null;
       renderMonitors();
-      DB.setPaused(id, !m.paused).then(function () {
-        UT.toast(m.paused ? m.name + ' monitoring resumed.' : m.name + ' monitoring paused.', { type: 'info' });
+      if (!m.paused) {
+        UT.shell.openPauseDialog(m);
+        return;
+      }
+      DB.setPaused(id, false).then(function () {
+        UT.toast(m.name + ' monitoring resumed.', { type: 'info' });
       }).catch(UT.showError);
+    } else if (action === 'check') {
+      state.openMenu = null;
+      renderMonitors();
+      UT.toast('Checking ' + m.name + '…', { type: 'info' });
+      UT.shell.checkNow(m);
+    } else if (action === 'duplicate') {
+      state.openMenu = null;
+      renderMonitors();
+      UT.shell.openMonitorDialog(m, true);
     } else if (action === 'edit') {
       state.openMenu = null;
       renderMonitors();

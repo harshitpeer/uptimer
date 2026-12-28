@@ -219,7 +219,7 @@ curl https://uptime.example.com/api/v1/monitors -H "Authorization: Bearer YOUR_A
 |---|---|---|
 | GET, POST | `/monitors` | List or create |
 | GET, PATCH, DELETE | `/monitors/{id}` | Read, change or delete |
-| POST | `/monitors/{id}/pause`, `/monitors/{id}/resume` | |
+| POST | `/monitors/{id}/pause`, `/monitors/{id}/resume` | Send `until` with a pause, such as `2026-06-10T15:00:00Z`, to resume by itself |
 | GET | `/monitors/{id}/checks` | Recent checks |
 | GET | `/monitors/{id}/metrics?range=24h` | `24h`, `7d`, `30d` or `90d` |
 | GET | `/incidents` | |

@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Services\Monitoring\CheckResult;
 use App\Services\Monitoring\CheckRunner;
 use App\Services\Monitoring\IncidentManager;
+use App\Services\MonitorService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -44,6 +45,22 @@ it('checks only the monitors that are due', function () {
         ->and($this->monitor->checks()->count())->toBe(1)
         ->and($this->monitor->refresh()->next_check_at)->toBe(now()->timestamp + $this->monitor->interval)
         ->and(CheckRunner::lastRunAt())->toBe(now()->timestamp);
+});
+
+it('resumes a monitor when its pause runs out', function () {
+    $service = app(MonitorService::class);
+    $service->setPaused($this->monitor, true, now()->addHour());
+    $indefinite = Monitor::factory()->for($this->workspace)->create();
+    $service->setPaused($indefinite, true);
+
+    $this->travel(59)->minutes();
+    $service->resumeDue();
+    expect($this->monitor->refresh()->is_paused)->toBeTrue();
+
+    $this->travel(1)->minutes();
+    $service->resumeDue();
+    expect($this->monitor->refresh())->is_paused->toBeFalse()->paused_until->toBeNull()
+        ->and($indefinite->refresh()->is_paused)->toBeTrue();
 });
 
 it('reads failures from the response', function (Closure $response, string $error) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Range;
 use App\Http\Requests\MonitorRequest;
 use App\Models\Monitor;
+use App\Services\Monitoring\CheckRunner;
 use App\Services\MonitorService;
 use App\Services\Presenter;
 use App\Services\WorkspaceService;
@@ -51,9 +52,25 @@ class MonitorController extends Controller
 
     public function pause(Request $request, Monitor $monitor): JsonResponse
     {
-        $validated = $request->validate(['paused' => ['required', 'boolean']]);
+        $request->validate([
+            'paused' => ['required', 'boolean'],
+            'until' => ['nullable', 'date', 'after:now', 'before:+1 year'],
+        ]);
 
-        return response()->json($this->presenter->monitor($this->monitors->setPaused($monitor, (bool) $validated['paused'])));
+        return response()->json($this->presenter->monitor(
+            $this->monitors->setPaused($monitor, $request->boolean('paused'), $request->date('until')),
+        ));
+    }
+
+    public function check(Monitor $monitor, CheckRunner $runner): JsonResponse
+    {
+        abort_if($monitor->is_paused, 422, 'Resume this monitor to check it.');
+
+        $result = $runner->checkNow($monitor);
+
+        abort_if($result === null, 422, 'This monitor was checked a moment ago. Try again in a few seconds.');
+
+        return response()->json(['passed' => $result->passed, 'ms' => $result->responseMs, 'error' => $result->error]);
     }
 
     public function destroy(Monitor $monitor): Response

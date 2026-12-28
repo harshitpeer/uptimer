@@ -167,6 +167,12 @@
     return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   };
 
+  /* A moment ahead: only the time if it is today, with the date otherwise. */
+  UT.fmtUntil = function (ts) {
+    var isToday = new Date(ts).toDateString() === new Date().toDateString();
+    return (isToday ? '' : UT.fmtDate(ts, { month: 'short', day: 'numeric' }) + ', ') + UT.fmtTime(ts);
+  };
+
   UT.initials = function (name) {
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return 'U';

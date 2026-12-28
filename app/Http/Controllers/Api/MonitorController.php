@@ -49,9 +49,11 @@ class MonitorController extends Controller
         return response()->noContent();
     }
 
-    public function pause(Monitor $monitor): MonitorResource
+    public function pause(Request $request, Monitor $monitor): MonitorResource
     {
-        return MonitorResource::make($this->monitors->setPaused($monitor, true));
+        $request->validate(['until' => ['nullable', 'date', 'after:now', 'before:+1 year']]);
+
+        return MonitorResource::make($this->monitors->setPaused($monitor, true, $request->date('until')));
     }
 
     public function resume(Monitor $monitor): MonitorResource

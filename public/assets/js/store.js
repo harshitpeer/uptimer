@@ -133,7 +133,7 @@
   /* ---------- Live updates ---------- */
   function isBusy() {
     return document.hidden || document.querySelector('dialog[open], .row-menu, details.inc-post[open]') ||
-      /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) ||
+      (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !document.activeElement.hasAttribute('data-allow-refresh')) ||
       document.querySelector('.chart-wrap:hover, .strip-wrap:hover');
   }
 
@@ -181,7 +181,8 @@
     refresh: changed,
     addMonitor: function (data) { return mutate('POST', 'app/monitors', data, { action: 'created' }); },
     updateMonitor: function (id, data) { return mutate('PATCH', monitorPath(id), data, { id: id, action: 'updated' }); },
-    setPaused: function (id, paused) { return mutate('PUT', monitorPath(id) + '/paused', { paused: paused }, { id: id, action: 'paused' }); },
+    setPaused: function (id, paused, until) { return mutate('PUT', monitorPath(id) + '/paused', { paused: paused, until: until ? new Date(until).toISOString() : null }, { id: id, action: 'paused' }); },
+    checkNow: function (id) { return mutate('POST', monitorPath(id) + '/check', undefined, { id: id, action: 'checked' }); },
     deleteMonitor: function (id, leaving) { return mutate('DELETE', monitorPath(id), undefined, { id: id, action: 'deleted', leaving: leaving }); },
     acknowledge: function (id) { return mutate('POST', 'app/incidents/' + encodeURIComponent(id) + '/acknowledge'); },
     postUpdate: function (id, status, body) { return mutate('POST', 'app/incidents/' + encodeURIComponent(id) + '/updates', { status: status, body: body }); }
