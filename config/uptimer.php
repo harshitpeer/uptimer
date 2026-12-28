@@ -2,7 +2,7 @@
 
 return [
 
-    'version' => '1.2.0',
+    'version' => '1.3.0',
 
     /*
     | Where the source code lives. Shown in the footer, the landing page and the
