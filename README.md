@@ -2,6 +2,8 @@
 
 A free, open-source uptime monitor you host yourself. It checks your sites and APIs, alerts you when something breaks, and keeps a public status page up to date.
 
+**[Live demo: uptimer.in](https://uptimer.in)**
+
 - HTTP checks as often as every 30 seconds, with response times, percentiles and request timing
 - Incidents that open, escalate and resolve themselves, with updates you can post
 - Alerts by email, Slack, Microsoft Teams, Discord, Google Chat, Telegram, SMS (Twilio), PagerDuty, Opsgenie, Zapier and signed webhooks, plus metrics to Datadog
