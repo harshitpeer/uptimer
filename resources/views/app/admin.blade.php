@@ -124,7 +124,7 @@
                   @forelse ($monitors as $monitor)
                     <div class="setting-toggle admin-monitor">
                       <div><strong>{{ $monitor->name }}</strong><p>{{ $monitor->url }}</p><p>{{ $monitor->workspace->users->map(fn ($owner) => "{$owner->name} ({$owner->email})")->join(', ') }} · {{ $monitor->workspace->name }}</p></div>
-                      <span data-status="{{ $monitor->displayStatus() }}"></span>
+                      <span data-status-pill="{{ $monitor->displayStatus() }}"></span>
                     </div>
                   @empty
                     <p class="group-empty">Nobody has added a monitor yet.</p>

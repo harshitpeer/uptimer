@@ -2,6 +2,12 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 1.5.1
+
+### Fixed
+
+- **Updating from the Admin page.** When a newer version was out, the Admin page showed only the word "Paused" instead of the notice and its "Update now" button. If you see that on 1.4.0 or 1.5.0, press "Update now" on the Overview page instead, or run `php artisan uptimer:update`.
+
 ## 1.5.0
 
 ### Improved

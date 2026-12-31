@@ -40,7 +40,7 @@
   });
   window.addEventListener('hashchange', function () { activate(location.hash.slice(1), false); });
 
-  UT.$$('[data-status]').forEach(function (el) { el.innerHTML = UT.statusPill(el.getAttribute('data-status')); });
+  UT.$$('[data-status-pill]').forEach(function (el) { el.innerHTML = UT.statusPill(el.getAttribute('data-status-pill')); });
 
   /* ---------- Timezones: the server fills in the saved one, we add the rest ---------- */
   var zones = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [];
