@@ -2,6 +2,18 @@
 
 What changed in each version. The section for a version becomes the text of its GitHub release.
 
+## 1.5.0
+
+### Improved
+
+- **Security headers.** Uptimer now tells browsers to run only its own scripts, stay on https once you use it, and refuse to be shown inside other websites. This works on every install without any setup, and security header checkers should no longer report these headers as missing.
+- **PHP version hidden.** Pages no longer reveal which version of PHP your server runs.
+
+### Changed
+
+- **Status pages can’t be embedded in other websites.** If you show your status page in an iframe on another domain, it will stop loading there. Link to it instead.
+- **Browsers remember https for a year.** After someone opens Uptimer over https, their browser won’t open that address over plain http again. Keep your certificate valid. Installs that only use http are not affected.
+
 ## 1.4.0
 
 ### New

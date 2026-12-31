@@ -1,3 +1,10 @@
+# Pages get their security headers from Laravel. These are for the CSS,
+# JavaScript, fonts and images that the web server sends by itself.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Cross-Origin-Resource-Policy "same-site"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

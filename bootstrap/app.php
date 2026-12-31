@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetSecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so that error and maintenance pages get the headers too.
+        $middleware->prepend(SetSecurityHeaders::class);
+
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 
         // Mail apps unsubscribe people with a plain POST. The token in the URL proves who it is.
